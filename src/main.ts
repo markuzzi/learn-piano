@@ -235,7 +235,8 @@ function onTrackerEvent(e: TrackerEvent) {
   if (e.type === 'onset') return;
   if (songView.active) {
     // im Liedmodus zählen nur eindeutig erkannte Töne; unklare werden ignoriert
-    if (e.type === 'note') songView.onPlayed(freqToNote(e.freq, settings.a4).midi);
+    // Zeitpunkt des Anschlags (nicht der Erkennung), abzüglich der Mikrofon-Verzögerung des Geräts
+    if (e.type === 'note') songView.onPlayed(freqToNote(e.freq, settings.a4).midi, e.onsetT - settings.micLatencyMs);
     return;
   }
   if (e.type === 'unclear') return answer(null);
@@ -253,6 +254,7 @@ function renderSettings() {
   $<HTMLInputElement>('setDebug').checked = settings.showDebug;
   $<HTMLSelectElement>('setTheme').value = settings.theme;
   $('setTotal').textContent = String(stats.total);
+  $<HTMLInputElement>('setLatency').value = String(settings.micLatencyMs);
   $('setBestDay').textContent = String(bestDay(stats));
   $('debug').hidden = !settings.showDebug;
 }
@@ -289,6 +291,11 @@ fsBtn.hidden = !fullscreenSupported();
 fsBtn.onclick = () => toggleFullscreen();
 onFullscreenChange(updateFsUi);
 
+$<HTMLInputElement>('setLatency').onchange = (e) => {
+  const v = Number((e.target as HTMLInputElement).value);
+  settings.micLatencyMs = Math.max(0, Math.min(400, Number.isFinite(v) ? v : 60));
+  saveSettings(settings);
+};
 $('statsReset').onclick = () => {
   if (!confirm('Alle Rekorde und Zähler löschen?')) return;
   stats = emptyStats();

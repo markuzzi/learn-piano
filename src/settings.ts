@@ -14,6 +14,7 @@ export interface Settings {
   theme: ThemePref;
   showNames: boolean; // Notenname unter der Note (Lernhilfe)
   view: 'read' | 'songs';
+  micLatencyMs: number; // Ausgleich der Mikrofon-Verzögerung im Liedmodus
 }
 
 const KEY = 'learn-piano.settings.v1';
@@ -28,6 +29,7 @@ export const DEFAULTS: Settings = {
   theme: 'auto',
   showNames: true,
   view: 'read',
+  micLatencyMs: 60,
 };
 
 export function loadSettings(): Settings {

@@ -1,11 +1,20 @@
 // Liedmodus-Ansicht: fallende Balken über der Klaviatur (Canvas), Wartemodus.
 import { germanPitchName } from '../notes';
-import { SONGS, SongSession, notesForHand, type HandChoice, type Song } from '../songs';
+import { FlowSession, GRADE_TEXT, SONGS, SongSession, notesForHand, type Grade, type HandChoice, type Song } from '../songs';
 import { defToSong, deleteOwn, loadOwn, upsertOwn, validateDef, type OwnSongDef } from '../own-songs';
 import type { Keyboard } from './keyboard';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const BEST_KEY = 'learn-piano.songs.v1';
+const WAIT_KEY = 'learn-piano.songwait.v1';
+const GRADE_COLOR: Record<Grade | 'wrong', string> = {
+  perfect: '--ok',
+  good: '--accent',
+  early: '--warn',
+  late: '--warn',
+  missed: '--err',
+  wrong: '--err',
+};
 const BEATS_VISIBLE = 6;
 
 function loadBest(): Record<string, number> {
@@ -26,7 +35,11 @@ export class SongView {
   private tempo = $<HTMLInputElement>('tempo');
   private status = $('songStatus');
   private overlay = $('songOverlay');
-  private session: SongSession | null = null;
+  private session: SongSession | FlowSession | null = null;
+  private waitBox = $<HTMLInputElement>('songWait');
+  private clock = { t: 0, pos: 0 }; // Zuordnung Zeit → Liedposition (für Zeitstempel vom Mikrofon)
+  private popups: { midi: number; text: string; color: string; t0: number }[] = [];
+  private announcedMissed = new Set<number>();
   private song: Song = SONGS[0];
   private playing = false;
   private raf = 0;
@@ -39,6 +52,15 @@ export class SongView {
     this.fillSongs();
     this.songSel.onchange = () => this.select();
     this.handSel.onchange = () => this.reset();
+    this.waitBox.checked = localStorage.getItem(WAIT_KEY) === '1';
+    this.waitBox.onchange = () => {
+      try {
+        localStorage.setItem(WAIT_KEY, this.waitBox.checked ? '1' : '0');
+      } catch {
+        /* ignorieren */
+      }
+      this.reset();
+    };
     this.tempo.oninput = () => ($('tempoVal').textContent = this.tempo.value);
     $('songStart').onclick = () => (this.playing ? this.pause() : this.start());
     $('songRestart').onclick = () => {
@@ -105,7 +127,7 @@ export class SongView {
   private fillSongs() {
     const lv = { five: 'Fünf-Finger-Lage', octave: 'Oktave', wide: 'Klangraum 2' } as const;
     const opt = (s: Song) => {
-      const b = Math.max(...['right', 'left', 'both'].map((h) => this.best[`${s.id}/${h}`] ?? 0));
+      const b = Math.max(...['right', 'left', 'both'].flatMap((h) => [this.best[`${s.id}/${h}`] ?? 0, this.best[`${s.id}/${h}/warten`] ?? 0]));
       const tag = s.own ? (s.twoHands ? 'beide Hände' : 'eine Hand') : lv[s.level];
       return `<option value="${s.id}">${esc(s.title)} (${tag})${b ? ' ' + starText(b) : ''}</option>`;
     };
@@ -153,13 +175,20 @@ export class SongView {
   reset() {
     this.pause();
     this.clearTarget();
-    this.session = new SongSession(notesForHand(this.song, this.hand));
+    const notes = notesForHand(this.song, this.hand);
+    this.session = this.waitBox.checked ? new SongSession(notes) : new FlowSession(notes);
+    this.popups = [];
+    this.announcedMissed.clear();
     this.overlay.hidden = false;
     const b = this.best[`${this.song.id}/${this.hand}`];
     const handText = { right: 'Rechte Hand', left: 'Linke Hand', both: 'Beide Hände' }[this.hand];
     this.overlay.innerHTML = `<b>${esc(this.song.title)}</b><span>${handText} · ${this.session.total} Töne · ${
       this.song.beatsPerBar
-    }/4${b ? ` · Bestes: ${starText(b)}` : ''}</span><span class="small">Tippe „Start“ oder spiel den ersten Ton. Jeder Balken wartet an der Klaviatur, bis du die Taste spielst.${
+    }/4${b ? ` · Bestes: ${starText(b)}` : ''}</span><span class="small">${
+      this.waitBox.checked
+        ? 'Tippe „Start“ oder spiel den ersten Ton. Jeder Balken wartet an der Klaviatur, bis du die Taste spielst.'
+        : 'Tippe „Start“. Das Lied läuft durch – spiel jeden Ton, wenn sein Balken die Klaviatur erreicht.'
+    }${
       this.song.twoHands ? ' Blau = rechte Hand, lila = linke Hand.' : ''
     }</span>`;
     this.updateStatus();
@@ -183,6 +212,7 @@ export class SongView {
     this.playing = true;
     $('songStart').textContent = 'Pause';
     this.last = performance.now();
+    this.clock = { t: this.last, pos: this.session!.pos };
     cancelAnimationFrame(this.raf);
     this.raf = requestAnimationFrame(this.loop);
   }
@@ -197,11 +227,36 @@ export class SongView {
     if (!this.playing || !this.session) return;
     const dt = Math.min(0.1, (now - this.last) / 1000); // nach Hänger nicht springen
     this.last = now;
-    this.session.advance(dt, Number(this.tempo.value));
+    this.session.advance(dt, this.bpm);
+    this.clock = { t: now, pos: this.session.pos };
+    if (this.session instanceof FlowSession) {
+      for (const [i, r] of this.session.results) {
+        if (r.grade === 'missed' && !this.announcedMissed.has(i)) {
+          this.announcedMissed.add(i);
+          this.popup(this.session.notes[i].midi, GRADE_TEXT.missed, GRADE_COLOR.missed);
+        }
+      }
+      this.updateStatus();
+    }
     this.updateTarget();
     this.draw();
+    if (this.session.finished) return this.finish();
     this.raf = requestAnimationFrame(this.loop);
   };
+
+  private get bpm() {
+    return Number(this.tempo.value);
+  }
+
+  /** Liedposition zu einem Zeitpunkt (performance.now()-Zeit) */
+  private posAt(t: number) {
+    return this.clock.pos + ((t - this.clock.t) / 1000) * (this.bpm / 60);
+  }
+
+  private popup(midi: number, text: string, colorVar: string) {
+    this.popups.push({ midi, text, color: colorVar, t0: performance.now() });
+    if (this.popups.length > 12) this.popups.shift();
+  }
 
   private targets: number[] = [];
   private clearTarget() {
@@ -210,16 +265,34 @@ export class SongView {
   }
   private updateTarget() {
     // Tasten zeigen, sobald der Schritt die Klaviatur erreicht hat
-    const want = this.session?.waiting ? this.session.currentNotes.map((n) => n.midi) : [];
+    // Wartemodus: sobald der Schritt unten ankommt; Durchlauf: solange der Ton im Zeitfenster liegt
+    const s = this.session;
+    const want = s && (s instanceof FlowSession || s.waiting) ? s.currentNotes.map((n) => n.midi) : [];
     if (want.join() === this.targets.join()) return;
     this.clearTarget();
     want.forEach((m) => this.kbd.mark(m, 'target'));
     this.targets = want;
   }
 
-  /** Gespielter Ton (Mikrofon oder Bildschirmtaste). */
-  onPlayed(midi: number) {
+  /** Gespielter Ton (Mikrofon oder Bildschirmtaste); t = Anschlagzeit (performance.now()-Zeit). */
+  onPlayed(midi: number, t: number = performance.now()) {
     if (!this.session) return;
+    if (this.session instanceof FlowSession) {
+      if (!this.playing) return; // im Durchlauf startet nur „Start“ das Lied
+      const r = this.session.play(midi, this.posAt(t), this.bpm);
+      if (r.result === 'miss') {
+        this.kbd.flash(midi, 'wrong');
+        this.popup(midi, 'Daneben', GRADE_COLOR.wrong);
+      } else if (r.result === 'hit') {
+        this.kbd.flash(midi, 'correct', 250);
+        this.flashHit = performance.now();
+        const late = r.grade === 'early' || r.grade === 'late' ? ` ${r.errMs! > 0 ? '+' : ''}${r.errMs} ms` : '';
+        this.popup(midi, GRADE_TEXT[r.grade!] + late, GRADE_COLOR[r.grade!]);
+      }
+      this.updateTarget();
+      this.updateStatus();
+      return;
+    }
     if (!this.playing) {
       if (this.session.finished) return;
       this.start(); // erster Ton startet das Lied
@@ -240,7 +313,8 @@ export class SongView {
     this.pause();
     this.clearTarget();
     const stars = ses.stars();
-    const key = `${this.song.id}/${this.hand}`;
+    const flow = ses instanceof FlowSession;
+    const key = `${this.song.id}/${this.hand}${flow ? '' : '/warten'}`;
     const prev = this.best[key] ?? 0;
     if (stars > prev) {
       this.best[key] = stars;
@@ -252,6 +326,28 @@ export class SongView {
       this.fillSongs();
     }
     this.overlay.hidden = false;
+    if (ses instanceof FlowSession) {
+      const pctKey = `${key}%`;
+      const pct = ses.score();
+      const prevPct = this.best[pctKey] ?? -1;
+      if (pct > prevPct) {
+        this.best[pctKey] = pct;
+        try {
+          localStorage.setItem(BEST_KEY, JSON.stringify(this.best));
+        } catch {
+          /* ignorieren */
+        }
+      }
+      const mean = ses.meanErrMs();
+      const meanText =
+        mean === null ? '' : Math.abs(mean) < 40 ? 'Im Mittel genau im Takt.' : `Im Mittel ${Math.abs(mean)} ms zu ${mean > 0 ? 'spät' : 'früh'}.`;
+      this.overlay.innerHTML = `<b>Exaktheit ${pct} %</b><span class="stars">${starText(stars)}</span>
+        <span>Perfekt ${ses.count('perfect')} · Gut ${ses.count('good')} · Früh/Spät ${ses.count('early') + ses.count('late')} · Verpasst ${ses.count('missed')} · Daneben ${ses.wrong}</span>
+        <span>${meanText}${pct > prevPct && prevPct >= 0 ? ' · Neuer Bestwert!' : prevPct >= 0 ? ` · Bestwert ${Math.max(prevPct, pct)} %` : ''}</span>
+        <span class="small">„Neu“ spielt das Lied noch einmal. Meldet die Auswertung mit Mikrofon immer „zu spät“, unter ⚙︎ die Mikrofon-Verzögerung erhöhen.</span>`;
+      this.draw();
+      return;
+    }
     this.overlay.innerHTML = `<b>Geschafft!</b><span class="stars">${starText(stars)}</span><span>${
       ses.misses === 0 ? 'Ohne Fehler!' : `${ses.misses} Fehler`
     }${stars > prev && prev > 0 ? ' · Neuer Bestwert!' : ''}</span><span class="small">„Neu“ spielt das Lied noch einmal.</span>`;
@@ -261,7 +357,10 @@ export class SongView {
   private updateStatus() {
     const s = this.session;
     if (!s) return;
-    this.status.textContent = `Ton ${Math.min(s.progress + 1, s.total)}/${s.total} · Fehler ${s.misses}`;
+    this.status.textContent =
+      s instanceof FlowSession
+        ? `Exaktheit ${s.scoreSoFar()} % · ${s.progress}/${s.total}`
+        : `Ton ${Math.min(s.progress + 1, s.total)}/${s.total} · Fehler ${s.misses}`;
   }
 
   draw() {
@@ -305,7 +404,8 @@ export class SongView {
       const isCur = s.isCurrent(i);
       const done = n.required ? s.isDone(i) : n.start <= s.pos;
       const handCol = n.hand === 'left' ? col('--lh') : col('--accent');
-      const fill = done && n.required ? col('--ok') : handCol;
+      const missed = s instanceof FlowSession && s.isMissed(i);
+      const fill = missed ? col('--err') : done && n.required ? col('--ok') : handCol;
       ctx.globalAlpha = !n.required ? 0.25 : done ? 0.5 : isCur ? 1 : 0.75;
       if (isCur && s.waiting) {
         ctx.shadowColor = fill;
@@ -324,6 +424,28 @@ export class SongView {
         ctx.fillText(germanPitchName(n.midi), x + w / 2, bottom - 7);
       }
     });
+    // Bewertungen über der Klaviatur
+    this.popups = this.popups.filter((p) => now - p.t0 < 900);
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 16px system-ui, sans-serif';
+    for (const p of this.popups) {
+      const r = this.kbd.keyRect(p.midi);
+      if (!r) continue;
+      const age = (now - p.t0) / 900;
+      const cx = r.left - box.left + r.width / 2;
+      const cy = H - 46 - age * 36;
+      const tw = ctx.measureText(p.text).width + 14;
+      ctx.globalAlpha = Math.min(1, 1.6 * (1 - age));
+      ctx.fillStyle = col('--card');
+      roundRect(ctx, cx - tw / 2, cy - 15, tw, 22, 11);
+      ctx.fill();
+      ctx.strokeStyle = col(p.color);
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fillStyle = col(p.color);
+      ctx.fillText(p.text, cx, cy + 1);
+    }
+    ctx.globalAlpha = 1;
     // Trefferlinie
     const glow = Math.max(0, 1 - (now - this.flashHit) / 300);
     ctx.fillStyle = glow ? col('--ok') : col('--muted');

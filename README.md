@@ -42,10 +42,14 @@ Bildschirmklaviatur antippen.
 
 ### Lieder (Tab „Lieder“)
 
-Farbige Balken mit dem Notennamen fallen auf die Klaviatur zu. Jeder Balken **wartet an der Klaviatur**, bis du die
-Taste spielst (Mikrofon oder Bildschirmtaste); die Taste leuchtet dann auf. Falsche Töne zählen als Fehler,
-„nicht eindeutig“ wird ignoriert. Am Ende gibt es Sterne (★★★ ohne Fehler, ★★ bei wenigen Fehlern), der Bestwert
-je Lied und Hand wird gespeichert. Tempo per Regler, „Linke Hand“ spielt das Lied eine Oktave tiefer.
+Farbige Balken mit dem Notennamen fallen auf die Klaviatur zu; die Zieltasten leuchten. Standardmäßig **läuft das
+Lied durch** und wartet nicht: ein Ton zählt, wenn er bis etwa ⅓ Sekunde zu früh oder zu spät kommt. Kurz über dem
+Balken steht die Bewertung (*Perfekt* ±90 ms, *Gut* ±180 ms, *Früh*/*Spät*, *Verpasst*, *Daneben* bei falscher
+Taste). Am Ende: **Exaktheit in %** (Perfekt 100, Gut 75, Früh/Spät 50, Verpasst 0, je falscher Ton −25), Sterne
+(★★★ ab 90 %, ★★ ab 70 %), mittlere Abweichung („eher zu früh/spät“); der Bestwert je Lied und Hand wird gespeichert.
+Mit Haken bei **„Warten“** hält jeder Balken an der Klaviatur, bis die Taste gespielt ist (Sterne nach Fehlern).
+Tempo per Regler, „Linke Hand“ spielt einhändige Lieder eine Oktave tiefer. Die Verzögerung des Mikrofons wird
+abgezogen (⚙︎ → „Mikrofon-Verzögerung“, Standard 60 ms; erscheinen Mikrofon-Töne immer als *Spät*, Wert erhöhen).
 
 | Lied | Stufe |
 |---|---|

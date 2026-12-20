@@ -70,6 +70,7 @@
           <option value="left">Linke Hand (Bass)</option>
         </select>
         <label class="tempo">Tempo <input type="range" id="tempo" min="30" max="140" step="5" /> <span id="tempoVal"></span></label>
+        <label class="check small-check" title="Jeder Balken wartet, bis der Ton gespielt ist"><input type="checkbox" id="songWait" /> Warten</label>
         <span id="songStatus" class="song-status"></span>
         <button id="songStart" class="primary">Start</button>
         <button id="songRestart">Neu</button>
@@ -90,6 +91,8 @@
       <dl class="details">
         <dt>Stimmreferenz A4</dt><dd id="setA4"></dd>
         <dt>Pegelschwelle</dt><dd id="setTh"></dd>
+        <dt>Mikrofon-Verzögerung</dt><dd><input id="setLatency" type="number" min="0" max="400" step="10" class="num" /> ms
+          <span class="small">(Liedmodus; erhöhen, wenn die Auswertung im Mittel „zu spät“ meldet)</span></dd>
         <dt>Kalibriert</dt><dd id="setDate"></dd>
         <dt>Richtige Töne</dt><dd id="setTotal"></dd>
         <dt>Bester Tag</dt><dd id="setBestDay"></dd>

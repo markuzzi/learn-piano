@@ -259,3 +259,172 @@ export class SongSession {
     return 1;
   }
 }
+
+// ---------------------------------------------------------------------------------------------
+// Durchlaufmodus: Das Lied läuft im Tempo weiter. Jeder Pflichtton hat ein Zeitfenster; wird er darin
+// gespielt, zählt er – je genauer, desto mehr Punkte. Nicht gespielte Töne gelten nach dem Fenster als verpasst.
+
+export type Grade = 'perfect' | 'good' | 'early' | 'late' | 'missed';
+
+export const GRADE_TEXT: Record<Grade, string> = {
+  perfect: 'Perfekt',
+  good: 'Gut',
+  early: 'Früh',
+  late: 'Spät',
+  missed: 'Verpasst',
+};
+
+const GRADE_POINTS: Record<Grade, number> = { perfect: 100, good: 75, early: 50, late: 50, missed: 0 };
+const WRONG_PENALTY = 25;
+
+export interface Timing {
+  perfectMs: number;
+  goodMs: number;
+  windowMs: number; // so weit vor/nach dem Notenbeginn wird ein Ton noch angenommen
+}
+
+export const DEFAULT_TIMING: Timing = { perfectMs: 90, goodMs: 180, windowMs: 320 };
+
+export interface FlowHit {
+  result: 'hit' | 'miss' | 'ignored'; // miss = falscher Ton (keine passende Note im Fenster)
+  index?: number;
+  grade?: Grade;
+  errMs?: number; // positiv = zu spät
+}
+
+export class FlowSession {
+  pos: number;
+  finished = false;
+  wrong = 0;
+  readonly notes: PlayNote[];
+  readonly results = new Map<number, { grade: Grade; errMs: number }>();
+  private required: number[];
+  private end: number;
+  private bpm = 80;
+
+  constructor(
+    notes: (SongNote & { required?: boolean })[],
+    readonly leadIn = 4,
+    readonly timing: Timing = DEFAULT_TIMING,
+  ) {
+    this.notes = notes.map((n) => ({ ...n, required: n.required ?? true }));
+    this.pos = -leadIn;
+    this.required = this.notes.flatMap((n, i) => (n.required ? [i] : []));
+    this.end = Math.max(0, ...this.notes.map((n) => n.start + n.dur));
+    if (!this.required.length) this.finished = true;
+  }
+
+  get total() {
+    return this.required.length;
+  }
+
+  private beatsFromMs(ms: number) {
+    return (ms / 60000) * this.bpm;
+  }
+
+  private msFromBeats(b: number) {
+    return (b * 60000) / this.bpm;
+  }
+
+  /** dt Sekunden vorrücken; abgelaufene Töne werden als verpasst gewertet. */
+  advance(dt: number, bpm: number) {
+    if (this.finished) return;
+    this.bpm = bpm;
+    this.pos += (dt * bpm) / 60;
+    const win = this.beatsFromMs(this.timing.windowMs);
+    for (const i of this.required) {
+      if (!this.results.has(i) && this.pos - this.notes[i].start > win) this.results.set(i, { grade: 'missed', errMs: 0 });
+    }
+    if (this.results.size === this.required.length && this.pos >= this.end) this.finished = true;
+  }
+
+  /**
+   * Gespielter Ton zur Liedposition `at` (Schläge; Standard: jetzt).
+   * Nimmt die nächstliegende offene Note gleicher Höhe im Zeitfenster.
+   */
+  play(midi: number, at: number = this.pos, bpm: number = this.bpm): FlowHit {
+    if (this.finished) return { result: 'ignored' };
+    this.bpm = bpm;
+    const win = this.beatsFromMs(this.timing.windowMs);
+    let best = -1;
+    for (const i of this.required) {
+      if (this.results.has(i) || this.notes[i].midi !== midi) continue;
+      const d = Math.abs(at - this.notes[i].start);
+      if (d <= win && (best < 0 || d < Math.abs(at - this.notes[best].start))) best = i;
+    }
+    if (best < 0) {
+      this.wrong++;
+      return { result: 'miss' };
+    }
+    const errMs = Math.round(this.msFromBeats(at - this.notes[best].start));
+    const a = Math.abs(errMs);
+    const grade: Grade = a <= this.timing.perfectMs ? 'perfect' : a <= this.timing.goodMs ? 'good' : errMs < 0 ? 'early' : 'late';
+    this.results.set(best, { grade, errMs });
+    return { result: 'hit', index: best, grade, errMs };
+  }
+
+  isDone(i: number) {
+    const r = this.results.get(i);
+    return !!r && r.grade !== 'missed';
+  }
+
+  isMissed(i: number) {
+    return this.results.get(i)?.grade === 'missed';
+  }
+
+  /** offen und gerade im Zeitfenster */
+  isCurrent(i: number) {
+    if (!this.notes[i].required || this.results.has(i)) return false;
+    return Math.abs(this.pos - this.notes[i].start) <= this.beatsFromMs(this.timing.windowMs);
+  }
+
+  get currentNotes(): PlayNote[] {
+    return this.required.filter((i) => this.isCurrent(i)).map((i) => this.notes[i]);
+  }
+
+  get waiting() {
+    return false;
+  }
+
+  get progress() {
+    return this.results.size;
+  }
+
+  get misses() {
+    return this.wrong + this.count('missed');
+  }
+
+  count(g: Grade) {
+    let n = 0;
+    for (const r of this.results.values()) if (r.grade === g) n++;
+    return n;
+  }
+
+  /** Exaktheit 0–100 %: Punkte je Ton (Perfekt 100, Gut 75, Früh/Spät 50, verpasst 0), falsche Töne −25. */
+  score(): number {
+    if (!this.total) return 100;
+    let pts = 0;
+    for (const r of this.results.values()) pts += GRADE_POINTS[r.grade];
+    return Math.max(0, Math.round((pts - this.wrong * WRONG_PENALTY) / this.total));
+  }
+
+  /** Exaktheit der bisher gewerteten Töne (für die Live-Anzeige) */
+  scoreSoFar(): number {
+    if (!this.results.size) return 100;
+    let pts = 0;
+    for (const r of this.results.values()) pts += GRADE_POINTS[r.grade];
+    return Math.max(0, Math.round((pts - this.wrong * WRONG_PENALTY) / this.results.size));
+  }
+
+  /** mittlere Abweichung der getroffenen Töne in ms (positiv = im Mittel zu spät) */
+  meanErrMs(): number | null {
+    const hits = [...this.results.values()].filter((r) => r.grade !== 'missed');
+    if (!hits.length) return null;
+    return Math.round(hits.reduce((s, r) => s + r.errMs, 0) / hits.length);
+  }
+
+  stars(): 1 | 2 | 3 {
+    const s = this.score();
+    return s >= 90 ? 3 : s >= 70 ? 2 : 1;
+  }
+}

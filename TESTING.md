@@ -39,6 +39,8 @@
   gespeichert), linke Hand beginnt auf G3, Pause/Neu, hell und dunkel, Wechsel zurück zum Notenlesen.
 - Zweihändiges Lied (3/4, 24 Takte, 68 Töne) per Import-Link geladen, mit beiden Händen fehlerfrei durchgespielt,
   nur rechte Hand (32 Töne); Formular: Fehlermeldung bei falscher Note, Speichern, Löschen.
+- Durchlaufmodus (Ode an die Freude, geplante Anschläge im Browser): genau, +150 ms, −250 ms, +250 ms, ausgelassen,
+  falsche Taste → Perfekt/Gut/Früh/Spät/Verpasst/Daneben wie berechnet, Exaktheit 88 % ★★☆.
 - Namenshilfe aus: Name erscheint erst nach dem richtigen Ton, keine Anleitungstexte.
 - Dunkles Thema: folgt dem System bei „Automatisch“, Umschalter und Auswahl wirken und bleiben nach Neuladen;
   Vollbild an/aus (Chromium).
@@ -67,5 +69,7 @@ Nicht simulierbar: echtes Tablet-Mikrofon, Silk, Raumakustik, echtes Klavier.
 12b. **Zweihändig mit Mikrofon:** Wird der Ton der linken Hand erkannt, während die rechte noch eine lange Note hält?
 12a. **Liedmodus mit Mikrofon:** gleiche Töne hintereinander (E E E in Jingle Bells) – wird jeder neue Anschlag
    gezählt? Kommt der Balken zuverlässig weiter, ohne dass ein Ton doppelt zählt?
+12c. **Durchlaufmodus mit Mikrofon:** Erscheinen sauber im Takt gespielte Töne als *Perfekt/Gut*? Wenn fast alles
+   *Spät* ist: ⚙︎ → Mikrofon-Verzögerung erhöhen (z. B. 100–150 ms).
 13. Kommt oft „Nicht eindeutig“ bei sauber gespielten Tönen? Dann sind die Stabilitätskriterien für dein Klavier zu
    streng (`src/audio/tracker.ts`: 5 Fenster innerhalb ±15 Cent, Drift max. 50 Cent) – Rückmeldung genügt.

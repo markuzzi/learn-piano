@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LEVELS, germanName } from '../src/notes';
-import { SONGS, SongSession, notesForHand, parseMelody, parseNoteName, twoHandSong } from '../src/songs';
+import { FlowSession, SONGS, SongSession, notesForHand, parseMelody, parseNoteName, twoHandSong } from '../src/songs';
 import { decodeDef, defToSong, encodeDef, validateDef } from '../src/own-songs';
 
 describe('Lieder', () => {
@@ -126,5 +126,61 @@ describe('Eigene Lieder', () => {
     expect(s.stars()).toBe(2);
     s.misses = 3;
     expect(s.stars()).toBe(1);
+  });
+});
+
+describe('Durchlaufmodus', () => {
+  const mk = () => new FlowSession(parseMelody('C4 D4 E4 F4'), 0); // bei 60 BPM: 1 Schlag = 1000 ms
+  const run = (s: FlowSession, sec: number) => {
+    for (let t = 0; t < sec; t += 0.05) s.advance(0.05, 60);
+  };
+
+  it('läuft weiter und bewertet nach Genauigkeit', () => {
+    const s = mk();
+    run(s, 0.05); // pos ≈ 0.05
+    expect(s.play(60, 0.05, 60)).toMatchObject({ result: 'hit', grade: 'perfect', errMs: 50 });
+    expect(s.play(62, 0.85, 60)).toMatchObject({ grade: 'good', errMs: -150 });
+    expect(s.play(64, 2.25, 60)).toMatchObject({ grade: 'late', errMs: 250 });
+    expect(s.play(65, 3.4, 60)).toMatchObject({ result: 'miss' }); // außerhalb des Fensters → falsch
+    expect(s.wrong).toBe(1);
+  });
+
+  it('verpasste Töne nach dem Fenster, Lied endet ohne Warten', () => {
+    const s = mk();
+    run(s, 5);
+    expect(s.finished).toBe(true);
+    expect(s.count('missed')).toBe(4);
+    expect(s.score()).toBe(0);
+  });
+
+  it('gleicher Ton zweimal: jeder Anschlag nimmt die nächstliegende offene Note', () => {
+    const s = new FlowSession(parseMelody('E4 E4 E4:2'), 0);
+    expect(s.play(64, 0.02, 60).index).toBe(0);
+    expect(s.play(64, 0.97, 60).index).toBe(1);
+    expect(s.play(64, 1.05, 60).result).toBe('miss'); // Note 1 schon gespielt, Note 2 noch außerhalb (±320 ms)
+    expect(s.play(64, 1.95, 60)).toMatchObject({ index: 2, grade: 'perfect', errMs: -50 });
+  });
+
+  it('Exaktheit, mittlere Abweichung und Sterne', () => {
+    const s = mk();
+    s.play(60, 0.0, 60);
+    s.play(62, 1.1, 60); // 100 ms > 90 ms → gut
+    s.play(64, 2.0, 60);
+    s.play(65, 3.0, 60);
+    expect(s.count('perfect')).toBe(3);
+    expect(s.count('good')).toBe(1);
+    expect(s.score()).toBe(94);
+    expect(s.meanErrMs()).toBe(25);
+    expect(s.stars()).toBe(3);
+    s.play(67, 3.0, 60); // falscher Ton
+    expect(s.score()).toBe(88);
+    expect(s.stars()).toBe(2);
+  });
+
+  it('nur Pflichttöne zählen (andere Hand)', () => {
+    const duo2 = twoHandSong('t', 'Test', 'five', 60, 3, 'C4:3', 'P:1 C3 G2');
+    const s = new FlowSession(notesForHand(duo2, 'right'), 0);
+    expect(s.total).toBe(1);
+    expect(s.play(48, 1, 60).result).toBe('miss');
   });
 });
