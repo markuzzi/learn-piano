@@ -89,7 +89,7 @@
           <option value="right">Rechte Hand</option>
           <option value="left">Linke Hand (Bass)</option>
         </select>
-        <label class="tempo">Tempo <input type="range" id="tempo" min="30" max="140" step="5" /> <span id="tempoVal"></span></label>
+        <label class="tempo" title="Tempo (Schläge pro Minute)">♩= <input type="range" id="tempo" min="30" max="140" step="5" /> <span id="tempoVal"></span></label>
         <label class="check small-check" title="Jeder Balken wartet, bis der Ton gespielt ist"><input type="checkbox" id="songWait" /> Warten</label>
         <span id="songStatus" class="song-status"></span>
         <button id="songLoop" class="icon" title="Abschnitt üben (Takte wiederholen)" aria-label="Abschnitt üben" aria-pressed="false">⟲</button>
@@ -124,6 +124,7 @@
       </dl>
       <label class="check"><input type="checkbox" id="setDebug" /> Testanzeige (Pegel, Hz, Note)</label>
       <label class="check"><input type="checkbox" id="setSound" /> Ton bei richtig/falsch (Notenlesen)</label>
+      <label class="check"><input type="checkbox" id="setFingers" /> Fingersätze im Notenblatt zeigen</label>
       <label class="check"><input type="checkbox" id="setFullKbd" /> Volle Klaviatur A0–C8 (schmale Tasten)</label>
       <label class="check"><input type="checkbox" id="setAwake" /> Bildschirm anlassen <span class="small" id="awakeNote"></span></label>
       <label class="field">Darstellung
@@ -157,7 +158,7 @@
     </dialog>
 
     <dialog id="progressDlg" class="wide-dlg">
-      <h2>Fortschritt</h2>
+      <h2>Fortschritt und Lernpfad</h2>
       <div id="progressBody"></div>
       <div class="row end"><button id="progressClose">Schließen</button></div>
     </dialog>
@@ -169,6 +170,7 @@
         <label>Von Takt <input id="loopFrom" type="number" min="1" /></label>
         <label>Bis Takt <input id="loopTo" type="number" min="1" /></label>
         <span class="small" id="loopInfo"></span>
+        <button id="loopWorst" hidden></button>
       </div>
       <label class="check"><input type="checkbox" id="loopRepeat" /> Wiederholen (Schleife)</label>
       <label class="check"><input type="checkbox" id="loopAuto" /> Tempo automatisch steigern (+5, wenn ein Durchgang sauber war)</label>

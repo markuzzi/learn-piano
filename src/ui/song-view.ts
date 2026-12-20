@@ -7,7 +7,11 @@ import {
   SIGHT_KINDS,
   SONGS,
   SongSession,
+  autoFinger,
   barCount,
+  barErrors,
+  blendErrors,
+  worstRange,
   notesForHand,
   sightSong,
   sliceSong,
@@ -17,6 +21,7 @@ import {
   type Song,
 } from '../songs';
 import { dayKey } from '../stats';
+import { TECHNIQUE_GROUPS } from '../technique';
 import type { SongRow } from './progress';
 import { defToSong, deleteOwn, loadOwn, upsertOwn, validateDef, type OwnSongDef } from '../own-songs';
 import type { Keyboard } from './keyboard';
@@ -29,6 +34,14 @@ const WAIT_KEY = 'learn-piano.songwait.v1';
 const SHEET_KEY = 'learn-piano.songsheet.v1';
 const ACCOMP_KEY = 'learn-piano.accomp.v1';
 const LOG_KEY = 'learn-piano.songlog.v1';
+const TROUBLE_KEY = 'learn-piano.trouble.v1';
+const loadJson = <T>(key: string): T => {
+  try {
+    return JSON.parse(localStorage.getItem(key) || '{}');
+  } catch {
+    return {} as T;
+  }
+};
 type SongLog = Record<string, { last: string; n: number }>;
 
 function loadLog(): SongLog {
@@ -88,6 +101,7 @@ export class SongView {
   private accUntil = new Map<number, [number, number]>(); // Begleittöne: klingen von … bis (ms)
   private sight: Partial<Record<string, Song>> = {};
   private log = loadLog();
+  private trouble = loadJson<Record<string, number[]>>(TROUBLE_KEY); // gemerkte Fehler je Takt, je Lied und Hand
   /** wird bei jedem gespielten Ton aufgerufen (Übungszeit) */
   onActivity: () => void = () => {};
   private playing = false;
@@ -163,7 +177,17 @@ export class SongView {
       to.value = String(this.range?.to ?? Math.min(n, 4));
       $<HTMLInputElement>('loopRepeat').checked = this.loopRepeat;
       $<HTMLInputElement>('loopAuto').checked = this.loopAuto;
+      const w = worstRange(this.trouble[this.troubleKey] ?? [], 4, 1);
       $('loopInfo').textContent = `Das Lied hat ${n} Takte.`;
+      const wb = $<HTMLButtonElement>('loopWorst');
+      wb.hidden = !w;
+      if (w) {
+        wb.textContent = `Fehlerstelle: Takt ${w.from}${w.to > w.from ? `–${w.to}` : ''}`;
+        wb.onclick = () => {
+          from.value = String(w.from);
+          to.value = String(w.to);
+        };
+      }
       dlg.showModal();
     };
     $('loopCancel').onclick = () => dlg.close();
@@ -176,12 +200,34 @@ export class SongView {
       const n = barCount(this.base);
       const f = Math.max(1, Math.min(n, Math.round(Number(from.value)) || 1));
       const t = Math.max(f, Math.min(n, Math.round(Number(to.value)) || f));
-      this.range = f === 1 && t === n ? null : { from: f, to: t };
+      this.loopRepeat = $<HTMLInputElement>('loopRepeat').checked;
+      // ganzes Lied nur als Abschnitt führen, wenn es in Schleife laufen soll
+      this.range = f === 1 && t === n && !this.loopRepeat ? null : { from: f, to: t };
       this.loopRepeat = $<HTMLInputElement>('loopRepeat').checked;
       this.loopAuto = $<HTMLInputElement>('loopAuto').checked;
       dlg.close();
       this.reset();
     };
+  }
+
+  /** Sterne je Lied/Hand (für die Lernpfade) */
+  get bestMap(): Record<string, number> {
+    return this.best;
+  }
+
+  /** Lied und Hand wählen (Lernpfad). */
+  open(id: string, hand: HandChoice) {
+    this.selectId(id);
+    if ([...this.handSel.options].some((o) => o.value === hand)) {
+      this.handSel.value = hand;
+      this.reset();
+    }
+  }
+
+  setFingers(on: boolean) {
+    this.sheet.showFingers = on;
+    this.sheet.invalidate();
+    this.draw();
   }
 
   /** Liedfortschritt für den Fortschritts-Dialog: alle Lieder mit Ergebnis, zuletzt geübte zuerst. */
@@ -257,7 +303,7 @@ export class SongView {
   }
 
   private allSongs(): Song[] {
-    return [...SONGS, ...CLASSICS, ...this.sightSongs(), ...loadOwn().map(defToSong)];
+    return [...SONGS, ...CLASSICS, ...TECHNIQUE_GROUPS.flatMap((g) => g.songs), ...this.sightSongs(), ...loadOwn().map(defToSong)];
   }
 
   private sightSongs(): Song[] {
@@ -275,6 +321,7 @@ export class SongView {
     this.songSel.innerHTML =
       `<optgroup label="Lieder">${SONGS.map(opt).join('')}</optgroup>` +
       `<optgroup label="Klassik">${CLASSICS.map(opt).join('')}</optgroup>` +
+      TECHNIQUE_GROUPS.map((g) => `<optgroup label="${g.label}">${g.songs.map(opt).join('')}</optgroup>`).join('') +
       `<optgroup label="Blattspiel (jedes Mal neu)">${this.sightSongs().map(opt).join('')}</optgroup>` +
       (own.length ? `<optgroup label="Eigene Lieder (nur auf diesem Gerät)">${own.map(opt).join('')}</optgroup>` : '');
     this.songSel.value = this.base.id;
@@ -336,7 +383,7 @@ export class SongView {
     const accBtn = $<HTMLButtonElement>('songAccomp');
     accBtn.disabled = !this.accompPossible;
     accBtn.setAttribute('aria-pressed', String(this.accomp && this.accompPossible));
-    const notes = notesForHand(this.song, this.hand);
+    const notes = autoFinger(notesForHand(this.song, this.hand));
     this.session = this.waitBox.checked ? new SongSession(notes) : new FlowSession(notes);
     this.popups = [];
     this.announcedMissed.clear();
@@ -413,7 +460,7 @@ export class SongView {
   private listen() {
     this.reset();
     this.synth.ensure(); // AudioContext im Tipp-Ereignis anlegen (sonst stumm)
-    this.session = new FlowSession(notesForHand(this.song, this.hand), 2);
+    this.session = new FlowSession(autoFinger(notesForHand(this.song, this.hand)), 2);
     this.demo = true;
     this.listenBtn(true);
     this.updateStatus();
@@ -576,7 +623,16 @@ export class SongView {
     const prev = this.best[key] ?? 0;
     this.log[this.base.id] = { last: dayKey(new Date()), n: (this.log[this.base.id]?.n ?? 0) + 1 };
     store(LOG_KEY, JSON.stringify(this.log));
-    if (this.range) return this.finishRange(ses);
+    const full = !this.range || (this.range.from === 1 && this.range.to === barCount(this.base));
+    let worst: ReturnType<typeof worstRange> = null;
+    if (full) {
+      // Fehlerstellen dieses Durchgangs merken (ältere verblassen)
+      const errs = barErrors(ses, this.song.beatsPerBar);
+      this.trouble[this.troubleKey] = blendErrors(this.trouble[this.troubleKey], errs);
+      store(TROUBLE_KEY, JSON.stringify(this.trouble));
+      worst = worstRange(errs, 4, 1);
+    }
+    if (this.range && !full) return this.finishRange(ses);
     if (stars > prev) {
       this.best[key] = stars;
       try {
@@ -605,14 +661,49 @@ export class SongView {
       this.overlay.innerHTML = `<b>Exaktheit ${pct} %</b><span class="stars">${starText(stars)}</span>
         <span>Perfekt ${ses.count('perfect')} · Gut ${ses.count('good')} · Früh/Spät ${ses.count('early') + ses.count('late')} · Verpasst ${ses.count('missed')} · Daneben ${ses.wrong}</span>
         <span>${meanText}${pct > prevPct && prevPct >= 0 ? ' · Neuer Bestwert!' : prevPct >= 0 ? ` · Bestwert ${Math.max(prevPct, pct)} %` : ''}</span>
+        ${this.troubleButton(worst)}
         <span class="small">„Neu“ spielt das Lied noch einmal. Meldet die Auswertung mit Mikrofon immer „zu spät“, unter ⚙︎ die Mikrofon-Verzögerung erhöhen.</span>`;
+      this.bindTrouble(worst);
       this.draw();
+      this.loopWhole();
       return;
     }
     this.overlay.innerHTML = `<b>Geschafft!</b><span class="stars">${starText(stars)}</span><span>${
       ses.misses === 0 ? 'Ohne Fehler!' : `${ses.misses} Fehler`
-    }${stars > prev && prev > 0 ? ' · Neuer Bestwert!' : ''}</span><span class="small">„Neu“ spielt das Lied noch einmal.</span>`;
+    }${stars > prev && prev > 0 ? ' · Neuer Bestwert!' : ''}</span>${this.troubleButton(worst)}<span class="small">„Neu“ spielt das Lied noch einmal.</span>`;
+    this.bindTrouble(worst);
     this.draw();
+    this.loopWhole();
+  }
+
+  private get troubleKey() {
+    return `${this.base.id}/${this.hand}`;
+  }
+
+  /** Knopf im Ergebnis: die schwierigste Stelle gleich als Schleife üben. */
+  private troubleButton(w: ReturnType<typeof worstRange>): string {
+    if (!w) return '';
+    const n = Math.round(w.errors);
+    return `<button id="troubleBtn" class="primary">Takt ${w.from}${w.to > w.from ? `–${w.to}` : ''} üben (${n} Fehler)</button>`;
+  }
+  private bindTrouble(w: ReturnType<typeof worstRange>) {
+    const b = document.getElementById('troubleBtn');
+    if (!b || !w) return;
+    b.onclick = () => {
+      clearTimeout(this.loopTimer);
+      this.range = { from: w.from, to: w.to };
+      this.loopRepeat = true;
+      this.reset();
+    };
+  }
+
+  /** Ganzes Lied in Schleife: nach dem Ergebnis von vorn. */
+  private loopWhole() {
+    if (!this.range || !this.loopRepeat) return;
+    this.loopTimer = window.setTimeout(() => {
+      this.reset();
+      this.start();
+    }, 4000);
   }
 
   /** Abschnitt fertig: kurz das Ergebnis zeigen, in der Schleife von vorn (ggf. etwas schneller). */
@@ -647,9 +738,10 @@ export class SongView {
       this.status.textContent = 'Vorspielen …';
       return;
     }
+    this.status.title = s instanceof FlowSession ? 'Exaktheit · gespielte Töne' : '';
     this.status.textContent =
       s instanceof FlowSession
-        ? `Exaktheit ${s.scoreSoFar()} % · ${s.progress}/${s.total}`
+        ? `${s.scoreSoFar()} % · ${s.progress}/${s.total}`
         : `Ton ${Math.min(s.progress + 1, s.total)}/${s.total} · Fehler ${s.misses}`;
   }
 

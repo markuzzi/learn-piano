@@ -15,6 +15,15 @@ export interface ProgressData {
   songs: SongRow[];
   weak: string[];
   onGoal: (minutes: number) => void;
+  path: {
+    paths: { id: string; title: string }[];
+    current: string;
+    info: string;
+    steps: { title: string; done: boolean; text: string }[];
+    next: number; // −1 = geschafft
+    onPath: (id: string) => void;
+    onGo: (index: number) => void;
+  };
 }
 
 const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -57,7 +66,31 @@ export function renderProgress(el: HTMLElement, data: ProgressData) {
         )
         .join('')
     : '<tr><td colspan="3" class="small">Noch kein Lied zu Ende gespielt.</td></tr>';
+  const pa = data.path;
+  const doneCount = pa.steps.filter((x) => x.done).length;
+  const nx = pa.steps[pa.next];
+  const pathHtml = `
+    <h3>Lernpfad</h3>
+    <label class="field">Pfad
+      <select id="pathSel">${pa.paths.map((x) => `<option value="${x.id}"${x.id === pa.current ? ' selected' : ''}>${esc(x.title)}</option>`).join('')}</select>
+    </label>
+    <p class="small">${esc(pa.info)} ${doneCount} von ${pa.steps.length} Schritten geschafft.</p>
+    <div class="path-next">${
+      nx
+        ? `<div class="grow"><span class="small">Als Nächstes</span><br><b>${esc(nx.title)}</b> <span class="small">${nx.text}</span></div><button id="pathGo" class="primary">Los</button>`
+        : '<div class="grow"><b>Pfad geschafft!</b> Such dir oben den nächsten aus.</div>'
+    }</div>
+    <ol class="path">${pa.steps
+      .map(
+        (x, i) =>
+          `<li class="${x.done ? 'done' : i === pa.next ? 'next' : ''}">${x.done ? '✓ ' : ''}${esc(x.title)}${
+            x.done || i === pa.next ? '' : ` <button data-step="${i}" title="Diesen Schritt jetzt üben">▶\uFE0E</button>`
+          }</li>`,
+      )
+      .join('')}</ol>`;
   el.innerHTML = `
+    ${pathHtml}
+    <h3>Tagesziel</h3>
     <div class="goal-row">
       <div class="goal-big ${goalReached(p, tk) ? 'reached' : ''}"><b>${minutesOn(p, tk)}</b> / ${p.goalMin} min heute</div>
       <div>${streak ? `🔥 ${streak} ${streak === 1 ? 'Tag' : 'Tage'} in Folge` : 'Noch keine Serie'} · diese Woche ${week} min</div>
@@ -74,4 +107,9 @@ export function renderProgress(el: HTMLElement, data: ProgressData) {
     ${data.weak.length ? '<p class="small">Die Übungsart „Problemnoten“ fragt genau diese häufiger ab.</p>' : ''}`;
   const sel = el.querySelector<HTMLSelectElement>('#goalSel')!;
   sel.onchange = () => data.onGoal(Number(sel.value));
+  const ps = el.querySelector<HTMLSelectElement>('#pathSel')!;
+  ps.onchange = () => pa.onPath(ps.value);
+  const go = el.querySelector<HTMLButtonElement>('#pathGo');
+  if (go) go.onclick = () => pa.onGo(pa.next);
+  el.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((b) => (b.onclick = () => pa.onGo(Number(b.dataset.step))));
 }

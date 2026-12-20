@@ -20,6 +20,8 @@ export interface Settings {
   keepAwake: boolean; // Bildschirm anlassen
   fullKeyboard: boolean; // Bildschirm-Klaviatur A0–C8 statt C2–E6
   exercise: Exercise; // Übungsart im Notenlesen
+  showFingers: boolean; // Fingersätze im Notenblatt
+  path: string; // gewählter Lernpfad
 }
 
 const KEY = 'learn-piano.settings.v1';
@@ -39,6 +41,8 @@ export const DEFAULTS: Settings = {
   keepAwake: true,
   fullKeyboard: false,
   exercise: 'read',
+  showFingers: true,
+  path: 'lesen',
 };
 
 export function loadSettings(): Settings {

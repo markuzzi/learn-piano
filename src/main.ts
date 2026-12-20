@@ -39,6 +39,7 @@ import { renderProgress } from './ui/progress';
 import { musicXmlToSong } from './musicxml';
 import { isZip, mxlToXml } from './unzip';
 import { initInstall } from './ui/install';
+import { PATHS, nextStep, stepState, type PathStep } from './path';
 import { midiToSong, parseMidi } from './midi-import';
 import { setKeepAwake, wakeLockSupported } from './ui/wakelock';
 import { decodeDef, exportOwn, importOwn, loadOwn, upsertOwn, validateDef } from './own-songs';
@@ -338,6 +339,14 @@ fullBox.onchange = () => {
   else showTask();
 };
 applyKeyboardRange();
+
+const fingerBox = $<HTMLInputElement>('setFingers');
+fingerBox.checked = settings.showFingers;
+fingerBox.onchange = () => {
+  settings.showFingers = fingerBox.checked;
+  saveSettings(settings);
+  songView.setFingers(settings.showFingers);
+};
 
 const awakeBox = $<HTMLInputElement>('setAwake');
 awakeBox.checked = settings.keepAwake;
@@ -672,11 +681,14 @@ $('calStart').onclick = () => {
 
 const songView = new SongView(keyboard);
 songView.onActivity = touchPractice;
+songView.setFingers(settings.showFingers);
 
 // ---------- Fortschritt: Tagesziel, Kalender, Lieder, Problemnoten ----------
 
 const progDlg = $<HTMLDialogElement>('progressDlg');
 function showProgress() {
+  const path = PATHS.find((p) => p.id === settings.path) ?? PATHS[0];
+  const ctx = { best: stats.best, songBest: songView.bestMap };
   renderProgress($('progressBody'), {
     practice,
     today: new Date(),
@@ -688,8 +700,43 @@ function showProgress() {
       renderGoal();
       showProgress();
     },
+    path: {
+      paths: PATHS.map((p) => ({ id: p.id, title: p.title })),
+      current: path.id,
+      info: path.info,
+      steps: path.steps.map((st) => ({ title: st.title, ...stepState(st, ctx) })),
+      next: nextStep(path, ctx),
+      onPath: (id) => {
+        settings.path = id;
+        saveSettings(settings);
+        showProgress();
+      },
+      onGo: (i) => {
+        progDlg.close();
+        goStep(path.steps[i]);
+      },
+    },
   });
 }
+/** Einen Schritt des Lernpfads öffnen: Übung bzw. Lied samt Hand einstellen. */
+function goStep(st: PathStep) {
+  if (st.kind === 'song') {
+    setView('songs');
+    songView.open(st.song, st.hand);
+    return;
+  }
+  settings.exercise = st.kind === 'sprint' ? 'sprint' : st.exercise;
+  settings.level = st.level;
+  settings.showNames = st.names;
+  saveSettings(settings);
+  levelSel.value = st.level;
+  namesBox.checked = st.names;
+  applyExercise();
+  setView('read');
+  setMode(st.mode); // setzt Serie und Tempo-Challenge zurück und zeigt eine neue Aufgabe
+  $('hint').textContent = `Lernpfad: ${st.title} – Ziel ${st.kind === 'sprint' ? `${st.count} Noten in 60 Sekunden` : `Serie ${st.streak}`}.`;
+}
+
 $('goalBtn').onclick = () => {
   showProgress();
   progDlg.showModal();

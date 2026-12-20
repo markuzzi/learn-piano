@@ -302,3 +302,16 @@ table.prog .stars { color: var(--warn); }
 .bar #exercise { max-width: 155px; }
 .bar #level { max-width: 185px; }
 .bar .spacer { min-width: 0; }
+
+.sheet svg .vf-finger { fill: var(--muted); stroke: none; }
+.song-overlay button { margin-top: 0.3rem; }
+.path-next { background: var(--soft); border-radius: 10px; padding: 0.6rem 0.8rem; display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; margin: 0.5rem 0; }
+.path-next .grow { flex: 1; min-width: 200px; }
+ol.path { margin: 0.3rem 0 0.8rem; padding-left: 1.6rem; columns: 2; column-gap: 2rem; font-size: 0.9rem; }
+ol.path li { break-inside: avoid; padding: 0.1rem 0; }
+ol.path li.done { color: var(--ok); }
+ol.path li.next { font-weight: 600; }
+ol.path li button { min-height: 0; min-width: 0; height: 1.5em; padding: 0 0.5em; margin: 0 0 0 0.2rem; font-size: 0.8rem; border: none; background: none; color: var(--accent); box-shadow: none; vertical-align: baseline; }
+
+.song-bar #songSel { max-width: 225px; }
+.song-bar #handSel { max-width: 160px; }

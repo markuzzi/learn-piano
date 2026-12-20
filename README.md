@@ -130,6 +130,27 @@ gewertet. Am zuverlässigsten mit Kopfhörer.
 **Blattspiel:** Vier Einträge in der Liedliste erzeugen zufällige achttaktige Stücke aus Stammtönen (drei Stufen und
 beide Hände). „Neu“ würfelt ein neues Stück; das Notenblatt wird dabei eingeschaltet.
 
+**Technik-Übungen** (eigene Gruppen in der Liedliste, mit allen Liedfunktionen: Warten, Schleife, Tempo, Anhören):
+- *Tonleitern:* C, G, D, A, E, F, B-Dur und a-, e-, d-Moll (harmonisch), eine Oktave auf und ab, mit Standardfingersatz.
+- *Akkordbrechungen:* Dreiklänge über eine Oktave (sechs Dur-, drei Moll-Tonarten).
+- *Fingerübungen (Hanon):* neun Übungen aus Ch.-L. Hanon, „Der Klaviervirtuose“, Teil 1 (1873, gemeinfrei):
+  Nr. 1, 2, 3, 4, 7, 8, 11, 14, 16. Figuren und Fingersätze werden aus den Mustern erzeugt, hier über eine Oktave
+  (links ab C3, rechts ab C4; das Original läuft über zwei Oktaven ab C2/C3). Die Originalgestalt des Generators
+  wurde Ton für Ton gegen die Mutopia-Ausgabe geprüft.
+- *Skalen zum Improvisieren:* C-Dur- und a-Moll-Pentatonik, Blues-Tonleiter in A und C (ohne festen Fingersatz).
+
+**Fingersätze im Notenblatt:** kleine Ziffern (1 = Daumen) über der rechten bzw. unter der linken Hand – bei den
+Technik-Übungen fest hinterlegt, sonst automatisch, wenn eine Hand das ganze Stück in einer Fünf-Finger-Lage bleibt.
+Abschaltbar unter ⚙︎. Eigene Lieder und die klassischen Stücke mit Lagenwechsel haben (noch) keine Fingersätze.
+
+**Fehlerstellen:** Nach jedem ganzen Durchgang merkt sich die App die Fehler je Takt (je Lied und Hand; Älteres
+verblasst). Das Ergebnis bietet „Takt x–y üben“ an und startet die Stelle als Schleife; im Dialog „Abschnitt üben“
+steht die gemerkte Fehlerstelle ebenfalls bereit.
+
+**Lernpfade** (im Fortschritts-Dialog): drei feste Reihenfolgen – „Noten lesen und erste Lieder“, „Beide Hände
+zusammen“, „Technik“. „Los“ stellt Übung bzw. Lied und Hand ein. Ein Schritt gilt als geschafft, sobald der
+gespeicherte Rekord (Serie, Tempo-Challenge) bzw. zwei Sterne im Lied erreicht sind.
+
 **MusicXML-Import:** „Laden (Datei) …“ liest auch `.musicxml`/`.xml` und komprimierte `.mxl` (z. B. aus MuseScore):
 Tonhöhen in der notierten Schreibweise, Hände nach System 1/2, Taktart, Tonart, Tempo, Haltebögen und Auftakt.
 Akkorde und Mehrstimmigkeit werden auf einen Ton je Hand gekürzt, Vorschläge entfallen, Wiederholungen werden nicht

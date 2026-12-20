@@ -14,6 +14,7 @@ export interface SongNote {
   dur: number; // Schläge
   hand: Hand;
   alt?: number; // Schreibweise: +1 = erhöht (♯), −1 = erniedrigt (♭), 0 = Stammton
+  finger?: number; // Fingersatz 1–5 (1 = Daumen)
 }
 
 export interface Song {
@@ -29,6 +30,7 @@ export interface Song {
   info?: string; // Komponist, Quelle, Bearbeitung
   meter?: string; // Taktangabe, falls nicht x/4 (z. B. 3/8)
   key?: string; // Tonart für die Vorzeichnung im Notenblatt (z. B. 'G', 'Dm', 'Bb')
+  keepStaves?: boolean; // Notenblatt: linke Hand immer im unteren System (Technik-Übungen)
   flats?: boolean; // im Notenblatt mit ♭ statt ♯ schreiben (Lied enthält B, Es, As …)
 }
 
@@ -297,6 +299,7 @@ export class SongSession {
   private stepIndex = 0;
   private played = new Set<number>();
   private covered = new Set<number>(); // Töne des letzten Akkords, die mit erledigt wurden
+  readonly missAt: number[] = []; // Liedposition (Schläge) jedes Fehlgriffs
 
   constructor(
     notes: (SongNote & { required?: boolean })[],
@@ -366,6 +369,7 @@ export class SongSession {
         return 'ignored';
       }
       this.misses++;
+      this.missAt.push(st.start);
       return 'miss';
     }
     // Akkord (gleichzeitige Töne): ein erkannter Ton erledigt den ganzen Schritt – das Mikrofon erkennt keine Akkorde
@@ -442,6 +446,7 @@ export class FlowSession {
   private bpm = 80;
   private group: number[][] = []; // je Pflichtton: alle gleichzeitig beginnenden Pflichttöne
   private covered = new Set<number>(); // mit einem anderen Akkordton erledigt
+  readonly wrongAt: number[] = []; // Liedposition (Schläge) jedes Fehlgriffs
 
   constructor(
     notes: (SongNote & { required?: boolean })[],
@@ -506,6 +511,7 @@ export class FlowSession {
       // zweiter Ton eines schon (über einen Ton) gewerteten Akkords: kein Fehler
       if (this.required.some((i) => this.covered.has(i) && this.notes[i].midi === midi && near(i))) return { result: 'ignored' };
       this.wrong++;
+      this.wrongAt.push(at);
       return { result: 'miss' };
     }
     const errMs = Math.round(this.msFromBeats(at - this.notes[best].start));
@@ -664,4 +670,70 @@ export function sightSong(kind: SightKind, rnd: () => number = Math.random): Son
     notes,
     info: 'Zufällig erzeugt – „Neu“ würfelt ein neues Stück.',
   };
+}
+
+// ---------- Fehlerstellen ----------
+
+/** Fehler je Takt (Index 0 = Takt 1): Fehlgriffe und verpasste Töne zählen 1, zu früh/zu spät 0,5. */
+export function barErrors(ses: SongSession | FlowSession, beatsPerBar: number): number[] {
+  const end = Math.max(0, ...ses.notes.map((n) => n.start + n.dur));
+  const bars = Math.max(1, Math.ceil(end / beatsPerBar - 1e-6));
+  const out = new Array<number>(bars).fill(0);
+  const add = (beat: number, w: number) => (out[Math.max(0, Math.min(bars - 1, Math.floor(beat / beatsPerBar + 1e-6)))] += w);
+  if (ses instanceof FlowSession) {
+    for (const [i, r] of ses.results) {
+      if (r.grade === 'missed') add(ses.notes[i].start, 1);
+      else if (r.grade === 'early' || r.grade === 'late') add(ses.notes[i].start, 0.5);
+    }
+    ses.wrongAt.forEach((b) => add(b, 1));
+  } else ses.missAt.forEach((b) => add(b, 1));
+  return out;
+}
+
+/** Schwierigste Stelle: der Takt mit den meisten Fehlern samt fehlerhaften Nachbartakten (höchstens maxLen Takte). */
+export function worstRange(errs: number[], maxLen = 4, minErr = 1): { from: number; to: number; errors: number } | null {
+  let worst = -1;
+  errs.forEach((e, i) => {
+    if (e >= minErr && (worst < 0 || e > errs[worst])) worst = i;
+  });
+  if (worst < 0) return null;
+  let a = worst;
+  let b = worst;
+  while (b - a + 1 < maxLen) {
+    const left = a > 0 && errs[a - 1] >= 0.5 ? errs[a - 1] : 0;
+    const right = b < errs.length - 1 && errs[b + 1] >= 0.5 ? errs[b + 1] : 0;
+    if (!left && !right) break;
+    if (left >= right) a--;
+    else b++;
+  }
+  return { from: a + 1, to: b + 1, errors: errs.slice(a, b + 1).reduce((x, y) => x + y, 0) };
+}
+
+/** Gemerkte Fehlerstellen fortschreiben: Altes verblasst zur Hälfte, der neue Durchgang kommt dazu. */
+export const blendErrors = (old: number[] | undefined, cur: number[]) =>
+  cur.map((e, i) => Math.round(((old?.[i] ?? 0) * 0.5 + e) * 100) / 100);
+
+// ---------- Fingersätze ----------
+
+const stepIndex = (n: SongNote) => {
+  const m = n.midi - (n.alt ?? 0); // Stammton der Schreibweise
+  const pc = ((m % 12) + 12) % 12;
+  return Math.floor(m / 12) * 7 + [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6][pc];
+};
+
+/**
+ * Fingersatz ergänzen, wo er eindeutig ist: Bleibt eine Hand im ganzen Stück in einer Fünf-Finger-Lage
+ * (Umfang höchstens eine Quinte), bekommt jede Stufe ihren Finger. Vorhandene Fingersätze bleiben.
+ */
+export function autoFinger<T extends SongNote>(notes: T[]): T[] {
+  let out = notes;
+  for (const hand of ['right', 'left'] as Hand[]) {
+    const mine = out.filter((n) => n.hand === hand);
+    if (!mine.length || mine.some((n) => n.finger)) continue;
+    const steps = mine.map(stepIndex);
+    const lo = Math.min(...steps);
+    if (Math.max(...steps) - lo > 4) continue;
+    out = out.map((n) => (n.hand !== hand ? n : { ...n, finger: hand === 'right' ? stepIndex(n) - lo + 1 : 5 - (stepIndex(n) - lo) }));
+  }
+  return out;
 }

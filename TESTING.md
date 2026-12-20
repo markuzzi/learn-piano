@@ -96,5 +96,7 @@ Nicht simulierbar: echtes Tablet-Mikrofon, Silk, Raumakustik, echtes Klavier.
 12l. **Tempo-Challenge:** Kommt die nächste Note schnell genug, zählt der Rekord?
 12m. **Installieren:** Bietet Silk „Zum Startbildschirm hinzufügen“ an? Startet die App danach ohne Internet?
 12n. **MusicXML/MXL:** Lässt sich eine Datei aus MuseScore laden (auch .mxl)? Stimmen Hände, Tonart und Auftakt?
+12o. **Hanon/Tonleitern mit Mikrofon:** Werden schnelle Folgen (Sechzehntel bei Tempo 40, Achtel bei 70) sauber erkannt? Ab welchem Tempo nicht mehr?
+12p. **Fingersätze:** Auf dem Tablet groß genug lesbar?
 13. Kommt oft „Nicht eindeutig“ bei sauber gespielten Tönen? Dann sind die Stabilitätskriterien für dein Klavier zu
    streng (`src/audio/tracker.ts`: 5 Fenster innerhalb ±15 Cent, Drift max. 50 Cent) – Rückmeldung genügt.

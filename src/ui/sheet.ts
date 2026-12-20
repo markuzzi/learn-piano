@@ -33,6 +33,8 @@ interface BarLayout {
 
 export class SheetView {
   private noteEls = new Map<number, SVGElement[]>();
+  /** Fingersätze (kleine Ziffern an den Noten) zeigen */
+  showFingers = true;
   private state = new Map<number, string>();
   private bars: BarLayout[] = [];
   private playhead: HTMLDivElement;
@@ -139,7 +141,8 @@ export class SheetView {
         new StaveConnector(treble, bass).setType('singleRight').setContext(ctx).draw();
 
         // Töne der linken Hand ab F4 stehen (wie im Klaviersatz üblich) im oberen System, Hals nach unten
-        const isHigh = (it: SheetItem) => it.midi !== null && it.midi >= HIGH_LEFT;
+        // Technik-Übungen (Hände parallel): die linke Hand bleibt im unteren System
+        const isHigh = (it: SheetItem) => !song.keepStaves && it.midi !== null && it.midi >= HIGH_LEFT;
         const accMaps: Record<string, Map<string, number>> = { treble: new Map(), bass: new Map() };
         const accOf = (clef: string) => accMaps[clef];
         const mk = (hand: Hand, part: 'main' | 'high' = 'main') => {
@@ -202,6 +205,7 @@ export class SheetView {
         [...rb, ...lb].forEach((b) => b.setContext(ctx).draw());
 
         const points: [number, number][] = [];
+        const fingers: [number, number, string][] = [];
         for (const v of lh ? [r, l, lh] : [r, l]) {
           v.vexNotes.forEach((n, k) => {
             const it = v.items[k];
@@ -211,9 +215,34 @@ export class SheetView {
             const svg = n.getSVGElement();
             if (!svg) return;
             const list = this.noteEls.get(i) ?? [];
+            const finger = notes[i]?.finger;
+            if (finger && this.showFingers && !list.length) {
+              // rechte Hand über dem oberen System, linke unter dem unteren – jeweils außerhalb von Kopf und Hals
+              const above = v === r;
+              let top = n.getYs()[0];
+              let bottom = top;
+              try {
+                const ext = n.getStemExtents();
+                top = Math.min(top, ext.topY, ext.baseY);
+                bottom = Math.max(bottom, ext.topY, ext.baseY);
+              } catch {
+                /* ganze Note: kein Hals */
+              }
+              const st = v === l ? bass : treble;
+              const y = above ? Math.min(st.getYForLine(0), top) - 9 : Math.max(st.getYForLine(4), bottom) + 17;
+              fingers.push([(n.getNoteHeadBeginX() + n.getNoteHeadEndX()) / 2, y, String(finger)]);
+            }
             list.push(svg);
             this.noteEls.set(i, list);
           });
+        }
+        if (fingers.length) {
+          ctx.openGroup('finger');
+          ctx.save();
+          ctx.setFont('Arial', 9, 'bold');
+          for (const [fx, fy, text] of fingers) ctx.fillText(text, fx - 2.8, fy);
+          ctx.restore();
+          ctx.closeGroup();
         }
         points.sort((a, b) => a[0] - b[0]);
         this.bars.push({ sys: si, startBeat: m.startBeat, endBeat: m.endBeat, x0: nsx, x1: x + w, points });
