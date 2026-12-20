@@ -2,12 +2,15 @@
 import { DEFAULT_A4, type Mode } from './notes';
 import { DEFAULT_TRACKER } from './audio/tracker';
 
+export type ThemePref = 'auto' | 'light' | 'dark';
+
 export interface Settings {
   a4: number;
   threshold: number;
   calibratedAt: string | null;
   mode: Mode;
   showDebug: boolean;
+  theme: ThemePref;
 }
 
 const KEY = 'learn-piano.settings.v1';
@@ -18,6 +21,7 @@ export const DEFAULTS: Settings = {
   calibratedAt: null,
   mode: 'treble',
   showDebug: true,
+  theme: 'auto',
 };
 
 export function loadSettings(): Settings {

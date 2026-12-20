@@ -22,7 +22,9 @@ Bildschirmklaviatur antippen.
 4. Feedback: „Richtig“ (nach gut einer Sekunde kommt die nächste Note), „Richtiger Ton, falsche Oktave“, „Andere Note“
    oder „Nicht eindeutig erkannt“. Die Klaviatur zeigt die gesuchte Taste (blau/grün) und die erkannte (rot).
    „Nicht eindeutig“ zählt nicht als Fehler.
-5. Unten rechts die Testanzeige: Pegel (roter Strich = Schwelle), Hz, erkannte Note mit Cent-Abweichung.
+5. Oben rechts: **☾/☀** schaltet zwischen hell und dunkel um, **⛶** schaltet Vollbild ein (✕ oder Zurück beendet es).
+   Unter ⚙︎ → *Darstellung* lässt sich „Automatisch“ wählen: dann folgt die App der Systemeinstellung des Tablets.
+6. Unten rechts die Testanzeige: Pegel (roter Strich = Schwelle), Hz, erkannte Note mit Cent-Abweichung.
    Abschaltbar unter ⚙︎.
 
 ### Kalibrierung (⚙︎ → Kalibrieren …)

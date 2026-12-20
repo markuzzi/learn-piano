@@ -8,6 +8,9 @@ import { loadSettings, resetCalibration, saveSettings } from './settings';
 import { Keyboard } from './ui/keyboard';
 import { fontsReady, renderNote } from './ui/staff';
 import { CalibrationWizard } from './ui/calibration-wizard';
+import { applyTheme, effectiveTheme, onSystemThemeChange } from './ui/theme';
+import { fullscreenSupported, isFullscreen, onFullscreenChange, toggleFullscreen } from './ui/fullscreen';
+import type { ThemePref } from './settings';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -184,6 +187,7 @@ function renderSettings() {
   $('setTh').textContent = `${(20 * Math.log10(settings.threshold)).toFixed(0)} dBFS${settings.calibratedAt ? '' : ' (Standard)'}`;
   $('setDate').textContent = settings.calibratedAt ? new Date(settings.calibratedAt).toLocaleString('de-DE') : 'nein';
   $<HTMLInputElement>('setDebug').checked = settings.showDebug;
+  $<HTMLSelectElement>('setTheme').value = settings.theme;
   $('debug').hidden = !settings.showDebug;
 }
 $('settingsBtn').onclick = () => {
@@ -196,6 +200,29 @@ $<HTMLInputElement>('setDebug').onchange = (e) => {
   saveSettings(settings);
   renderSettings();
 };
+// ---------- Darstellung & Vollbild ----------
+
+function setTheme(t: ThemePref) {
+  settings.theme = t;
+  saveSettings(settings);
+  applyTheme(t);
+}
+$<HTMLSelectElement>('setTheme').onchange = (e) => setTheme((e.target as HTMLSelectElement).value as ThemePref);
+// Schnellumschalter: wechselt fest zwischen Hell und Dunkel
+$('themeBtn').onclick = () => setTheme(effectiveTheme(settings.theme) === 'dark' ? 'light' : 'dark');
+onSystemThemeChange(() => applyTheme(settings.theme));
+
+const fsBtn = $<HTMLButtonElement>('fsBtn');
+function updateFsUi() {
+  const on = isFullscreen();
+  fsBtn.textContent = on ? '✕' : '⛶';
+  fsBtn.title = on ? 'Vollbild beenden' : 'Vollbild';
+  fsBtn.setAttribute('aria-label', fsBtn.title);
+}
+fsBtn.hidden = !fullscreenSupported();
+fsBtn.onclick = () => toggleFullscreen();
+onFullscreenChange(updateFsUi);
+
 $('calReset').onclick = () => {
   if (!confirm('Kalibrierung verwerfen und auf A4 = 440 Hz zurücksetzen?')) return;
   settings = resetCalibration(settings);
@@ -232,6 +259,8 @@ $('calStart').onclick = () => {
 // ---------- Start ----------
 
 (async () => {
+  applyTheme(settings.theme);
+  updateFsUi();
   renderSettings();
   updateThresholdMarker();
   await fontsReady();

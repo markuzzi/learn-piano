@@ -23,6 +23,8 @@
 - Kalibrierung mit eingespeister WAV-Datei: Raumruhe −62 dBFS; A4 bei 436 Hz dreimal → Referenz 437,0 Hz;
   C4-Prüfung bestanden → gespeichert. Mit Ton in der Ruhephase → abgelehnt. Falsche Note bei der C4-Prüfung →
   nichts gespeichert.
+- Dunkles Thema: folgt dem System bei „Automatisch“, Umschalter und Auswahl wirken und bleiben nach Neuladen;
+  Vollbild an/aus (Chromium).
 - Bundle als ES2019 geparst (für ältere Silk-Versionen).
 
 ## Noch am echten Klavier mit dem Fire-Tablet zu prüfen
@@ -43,6 +45,7 @@ Nicht simulierbar: echtes Tablet-Mikrofon, Silk, Raumakustik, echtes Klavier.
 9. **Tiefe Basstöne E2–G2**: richtige Oktave? (Tablet-Mikrofone geben tiefe Grundtöne schwach wieder.)
 10. Leises Spiel (piano): wird es noch erkannt, oder Kalibrierung wiederholen?
 11. Stopp → Mikrofon-Symbol in der Statusleiste verschwindet.
+11a. Vollbild-Taste in Silk: verschwinden Adress- und Statusleiste? Dunkles Thema gut lesbar am Notenpult?
 12. Läuft es flüssig (Pegelanzeige ruckelt nicht)?
 13. Kommt oft „Nicht eindeutig“ bei sauber gespielten Tönen? Dann sind die Stabilitätskriterien für dein Klavier zu
    streng (`src/audio/tracker.ts`: 5 Fenster innerhalb ±15 Cent, Drift max. 50 Cent) – Rückmeldung genügt.
