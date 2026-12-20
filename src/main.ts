@@ -22,6 +22,7 @@ import { CalibrationWizard } from './ui/calibration-wizard';
 import { applyTheme, effectiveTheme, onSystemThemeChange } from './ui/theme';
 import { fullscreenSupported, isFullscreen, onFullscreenChange, toggleFullscreen } from './ui/fullscreen';
 import type { ThemePref } from './settings';
+import { bestDay, dayKey, emptyStats, loadStats, recordAttempt, recordKey, saveStats } from './stats';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -32,7 +33,8 @@ const keyboard = new Keyboard($('kbd'));
 
 let task: Task = nextTask(settings.mode, settings.level);
 let phase: 'asking' | 'feedback' | 'advancing' = 'asking';
-let stats = { right: 0, total: 0 };
+let stats = loadStats();
+let missedThisTask = false; // Fehlversuch bei der aktuellen Aufgabe -> zählt nicht für die Serie
 let advanceTimer = 0;
 
 // ---------- Übung ----------
@@ -40,14 +42,14 @@ let advanceTimer = 0;
 function showTask() {
   clearTimeout(advanceTimer);
   phase = 'asking';
-  renderNote($('staff'), task.clef, task.midi);
+  missedThisTask = false;
+  renderNote($('staff'), task.clef, task.midi, settings.showNames ? germanName(task.midi) : undefined);
   keyboard.clear();
   $('verdict').textContent = '';
   $('verdict').className = 'verdict';
   $('details').innerHTML = '';
-  $('hint').textContent = mic.running
-    ? 'Sag den Namen laut und spiel die Taste auf dem Klavier.'
-    : 'Sag den Namen laut und tipp die Taste unten an – oder starte das Mikrofon.';
+  const say = settings.showNames ? 'Such die Taste' : 'Lies die Note, sag den Namen (laut oder im Kopf)';
+  $('hint').textContent = mic.running ? `${say} und spiel sie.` : `${say} und tipp sie unten an – oder starte das Mikrofon.`;
   tracker.reset(); // ein noch klingender Ton darf die neue Aufgabe nicht beantworten
 }
 
@@ -60,14 +62,14 @@ function answer(played: number | null, freq?: number) {
   if (phase === 'advancing') return;
   const v: Verdict = judge(task.midi, played);
   phase = 'feedback';
-  if (v !== 'unclear') {
-    stats.total++;
-    if (v === 'correct') stats.right++;
-  }
-  $('score').textContent = `${stats.right} / ${stats.total}`;
+  const r = recordAttempt(stats, currentKey(), v, !missedThisTask, dayKey(new Date()));
+  stats = r.stats;
+  saveStats(stats);
+  if (v === 'wrong-note' || v === 'wrong-octave') missedThisTask = true;
+  renderStats(r.newRecord);
   const el = $('verdict');
   el.textContent = VERDICT_TEXT[v];
-  el.className = `verdict ${v}`;
+  el.className = `verdict ${v}${r.newRecord ? ' record' : ''}`;
 
   const rows: [string, string][] = [['Gesucht', germanName(task.midi)]];
   if (played !== null) {
@@ -94,11 +96,43 @@ function answer(played: number | null, freq?: number) {
 }
 
 keyboard.onKey((m) => answer(m));
+
+// ---------- Spielstand ----------
+
+const currentKey = () => recordKey(settings.level, settings.mode, settings.showNames);
+
+function renderStats(celebrate = false) {
+  $('statStreak').textContent = String(stats.streak);
+  $('statBest').textContent = String(stats.best[currentKey()] ?? 0);
+  $('statToday').textContent = String(stats.days[dayKey(new Date())] ?? 0);
+  $('tileStreak').classList.toggle('hot', stats.streak >= 5);
+  const best = $('tileBest');
+  best.classList.remove('record');
+  if (celebrate) {
+    void best.offsetWidth; // Animation neu starten
+    best.classList.add('record');
+  }
+}
+
+/** Stufe, Schlüssel oder Namenshilfe gewechselt: neue Rekordkategorie, Serie beginnt neu. */
+function resetStreak() {
+  stats = { ...stats, streak: 0 };
+  renderStats();
+}
+
+const namesBox = $<HTMLInputElement>('showNames');
+namesBox.onchange = () => {
+  settings.showNames = namesBox.checked;
+  saveSettings(settings);
+  resetStreak();
+  showTask();
+};
 $('skip').onclick = newTask;
 
 function setMode(m: Mode) {
   settings.mode = m;
   saveSettings(settings);
+  resetStreak();
   document.querySelectorAll<HTMLButtonElement>('.modes button').forEach((b) => {
     b.setAttribute('aria-checked', String(b.dataset.mode === m));
   });
@@ -112,6 +146,7 @@ const levelSel = $<HTMLSelectElement>('level');
 levelSel.onchange = () => {
   settings.level = levelSel.value as Level;
   saveSettings(settings);
+  resetStreak();
   newTask();
 };
 
@@ -208,6 +243,8 @@ function renderSettings() {
   $('setDate').textContent = settings.calibratedAt ? new Date(settings.calibratedAt).toLocaleString('de-DE') : 'nein';
   $<HTMLInputElement>('setDebug').checked = settings.showDebug;
   $<HTMLSelectElement>('setTheme').value = settings.theme;
+  $('setTotal').textContent = String(stats.total);
+  $('setBestDay').textContent = String(bestDay(stats));
   $('debug').hidden = !settings.showDebug;
 }
 $('settingsBtn').onclick = () => {
@@ -243,6 +280,13 @@ fsBtn.hidden = !fullscreenSupported();
 fsBtn.onclick = () => toggleFullscreen();
 onFullscreenChange(updateFsUi);
 
+$('statsReset').onclick = () => {
+  if (!confirm('Alle Rekorde und Zähler löschen?')) return;
+  stats = emptyStats();
+  saveStats(stats);
+  renderStats();
+  renderSettings();
+};
 $('calReset').onclick = () => {
   if (!confirm('Kalibrierung verwerfen und auf A4 = 440 Hz zurücksetzen?')) return;
   settings = resetCalibration(settings);
@@ -281,6 +325,8 @@ $('calStart').onclick = () => {
 (async () => {
   applyTheme(settings.theme);
   levelSel.value = settings.level;
+  namesBox.checked = settings.showNames;
+  renderStats();
   updateFsUi();
   renderSettings();
   updateThresholdMarker();

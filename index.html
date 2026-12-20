@@ -28,7 +28,6 @@
         <option value="wide">Klangraum 2</option>
       </select>
       <div class="spacer"></div>
-      <span class="score" id="score" title="richtig / gewertete Versuche">0 / 0</span>
       <button id="mic" class="primary">Mikrofon starten</button>
       <button id="themeBtn" class="icon" aria-label="Hell/Dunkel umschalten" title="Hell/Dunkel">☾</button>
       <button id="fsBtn" class="icon" aria-label="Vollbild" title="Vollbild">⛶</button>
@@ -38,9 +37,17 @@
     <main class="exercise">
       <section class="staff-card">
         <div id="staff" class="staff"></div>
-        <p class="hint" id="hint">Sag den Namen laut und spiel die Taste.</p>
+        <div class="staff-foot">
+          <p class="hint" id="hint"></p>
+          <label class="check small-check"><input type="checkbox" id="showNames" /> Namen anzeigen</label>
+        </div>
       </section>
       <section class="feedback-card" aria-live="polite">
+        <div class="tiles">
+          <div class="tile" id="tileStreak"><span class="tv" id="statStreak">0</span><span class="tl">Serie 🔥</span></div>
+          <div class="tile" id="tileBest"><span class="tv" id="statBest">0</span><span class="tl">Rekord</span></div>
+          <div class="tile"><span class="tv" id="statToday">0</span><span class="tl">heute richtig</span></div>
+        </div>
         <div id="verdict" class="verdict"></div>
         <dl id="details" class="details"></dl>
         <button id="skip">Nächste Note</button>
@@ -59,6 +66,8 @@
         <dt>Stimmreferenz A4</dt><dd id="setA4"></dd>
         <dt>Pegelschwelle</dt><dd id="setTh"></dd>
         <dt>Kalibriert</dt><dd id="setDate"></dd>
+        <dt>Richtige Töne</dt><dd id="setTotal"></dd>
+        <dt>Bester Tag</dt><dd id="setBestDay"></dd>
       </dl>
       <label class="check"><input type="checkbox" id="setDebug" /> Testanzeige (Pegel, Hz, Note)</label>
       <label class="field">Darstellung
@@ -71,6 +80,7 @@
       <div class="row">
         <button id="calStart" class="primary">Kalibrieren …</button>
         <button id="calReset">Zurücksetzen (440 Hz)</button>
+        <button id="statsReset">Statistik löschen</button>
       </div>
       <p class="small">Alles wird nur auf diesem Gerät verarbeitet und gespeichert. Kein Audio verlässt das Tablet, nichts wird aufgezeichnet.</p>
       <div class="row end"><button id="setClose">Schließen</button></div>

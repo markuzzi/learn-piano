@@ -105,7 +105,6 @@ button:disabled { opacity: 0.5; }
 .modes button:last-child { border-radius: 0 10px 10px 0; }
 .bar .modes button[aria-checked='true'] { background: #fff; color: #1f2a37; border-color: #fff; }
 .bar select { background: var(--barbtn); border-color: var(--barborder); color: #fff; }
-.score { font-variant-numeric: tabular-nums; font-size: 1.1rem; padding: 0 0.4rem; }
 
 .exercise {
   flex: 1;
@@ -125,7 +124,20 @@ button:disabled { opacity: 0.5; }
 }
 .staff { flex: 1; position: relative; min-height: 180px; }
 .staff svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.hint { text-align: center; color: var(--muted); margin: 0.25rem 0 0; }
+.staff-foot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.hint { color: var(--muted); margin: 0.25rem 0 0; }
+.small-check { margin: 0; color: var(--muted); }
+
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin-bottom: 0.8rem; }
+.tile { background: var(--soft); border-radius: 10px; padding: 0.4rem 0.5rem; text-align: center; display: flex; flex-direction: column; }
+.tv { font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.tl { font-size: 0.85rem; color: var(--muted); }
+.tile.hot { background: var(--warnbg); }
+.tile.hot .tv { color: var(--warn); }
+.tile.record { animation: pop 0.9s ease-out; background: var(--okbg); }
+.tile.record .tv { color: var(--ok); }
+@keyframes pop { 0% { transform: scale(1); } 25% { transform: scale(1.18); } 60% { transform: scale(0.97); } 100% { transform: scale(1); } }
+.verdict.record::after { content: ' · Neuer Rekord!'; }
 
 .verdict {
   font-size: 1.7rem;

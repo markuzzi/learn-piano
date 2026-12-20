@@ -1,5 +1,5 @@
 // Notensystem mit einer Note, gerendert als SVG mit VexFlow (Bravura-Schrift, lokal gebündelt).
-import { Formatter, Renderer, Stave, StaveNote, Voice } from 'vexflow/bravura';
+import { Annotation, Formatter, Renderer, Stave, StaveNote, Voice } from 'vexflow/bravura';
 import { type Clef, vexKey } from '../notes';
 
 const W = 200;
@@ -14,7 +14,8 @@ export async function fontsReady() {
   }
 }
 
-export function renderNote(el: HTMLElement, clef: Clef, midi: number) {
+/** label: optionaler Notenname unter dem System (Lernhilfe) */
+export function renderNote(el: HTMLElement, clef: Clef, midi: number, label?: string) {
   el.innerHTML = '';
   const renderer = new Renderer(el as HTMLDivElement, Renderer.Backends.SVG);
   renderer.resize(W, H);
@@ -23,6 +24,11 @@ export function renderNote(el: HTMLElement, clef: Clef, midi: number) {
   stave.addClef(clef);
   stave.setContext(ctx).draw();
   const note = new StaveNote({ keys: [vexKey(midi)], duration: 'w', clef, alignCenter: true });
+  if (label) {
+    const a = new Annotation(label).setVerticalJustification(Annotation.VerticalJustify.BOTTOM);
+    a.setFont('Academico', 15, 'bold');
+    note.addModifier(a, 0);
+  }
   const voice = new Voice({ numBeats: 4, beatValue: 4 }).addTickables([note]);
   new Formatter().joinVoices([voice]).format([voice], W - 90);
   voice.draw(ctx, stave);

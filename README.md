@@ -24,6 +24,7 @@ Bildschirmklaviatur antippen.
    | Klangraum 2 | C4–F5 | G2–C4 |
 
    Nur weiße Tasten. In der Fünf-Finger-Lage zeigt das Feedback auch den Finger (z. B. „RH 3“).
+   **Namen anzeigen** (unter dem Notensystem) schreibt den Notennamen unter die Note – dann suchst du nur die Taste.
 2. **Mikrofon starten** tippen (der Browser fragt einmal nach der Berechtigung). **Stopp** gibt das Mikrofon frei;
    das passiert auch automatisch, wenn die App in den Hintergrund geht.
 3. Note lesen, laut sagen, Taste einzeln und ohne Pedal anschlagen.
@@ -32,7 +33,10 @@ Bildschirmklaviatur antippen.
    „Nicht eindeutig“ zählt nicht als Fehler.
 5. Oben rechts: **☾/☀** schaltet zwischen hell und dunkel um, **⛶** schaltet Vollbild ein (✕ oder Zurück beendet es).
    Unter ⚙︎ → *Darstellung* lässt sich „Automatisch“ wählen: dann folgt die App der Systemeinstellung des Tablets.
-6. Unten rechts die Testanzeige: Pegel (roter Strich = Schwelle), Hz, erkannte Note mit Cent-Abweichung.
+6. **Spielstand** oben rechts: *Serie* = richtig beim ersten Versuch in Folge (ab 5 🔥), *Rekord* = beste Serie für
+   die aktuelle Kombination aus Stufe, Schlüssel und Namenshilfe (wird beim Überbieten gefeiert), *heute richtig*.
+   „Nicht eindeutig“ zählt nicht. Gesamtzahl und bester Tag stehen unter ⚙︎, dort lässt sich die Statistik löschen.
+7. Unten rechts die Testanzeige: Pegel (roter Strich = Schwelle), Hz, erkannte Note mit Cent-Abweichung.
    Abschaltbar unter ⚙︎.
 
 ### Kalibrierung (⚙︎ → Kalibrieren …)

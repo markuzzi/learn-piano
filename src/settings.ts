@@ -12,6 +12,7 @@ export interface Settings {
   level: Level;
   showDebug: boolean;
   theme: ThemePref;
+  showNames: boolean; // Notenname unter der Note (Lernhilfe)
 }
 
 const KEY = 'learn-piano.settings.v1';
@@ -24,6 +25,7 @@ export const DEFAULTS: Settings = {
   level: 'five',
   showDebug: true,
   theme: 'auto',
+  showNames: true,
 };
 
 export function loadSettings(): Settings {

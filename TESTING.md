@@ -1,9 +1,11 @@
 # Testprotokoll
 
-## Automatisiert (`npm test`, 35 Tests)
+## Automatisiert (`npm test`, 40 Tests)
 
 - **Frequenz → Note:** 440 Hz = A4, 261,63 Hz = C4 = MIDI 60; C3/C4/C5 sauber getrennt; verschobene Referenz
   (Klavier 30 und 45 Cent zu tief, A4 = 442 Hz) – mit Referenz richtig, wo 440 Hz falsch läge.
+- **Spielstand:** Serie, Rücksetzen bei Fehler, unklar neutral, richtig nach Fehlversuch nur für den Tageszähler,
+  Rekord je Stufe/Schlüssel/Namenshilfe, Rekordmeldung genau einmal, Tageszähler und bester Tag.
 - **Deutsche Namen:** H4 statt B4, B = Ais, Kreuztöne Cis/Dis/Fis/Gis, Oktavgrenze H2 → C3.
 - **Bewertung:** richtig / falsche Oktave / andere Note / unklar.
 - **Lernstufen:** Fünf-Finger-Lage C (RH C4–G4, LH C3–G3), Oktave (C4–C5, C3–C4), Klangraum 2 (C4–F5, G2–C4);
@@ -27,6 +29,8 @@
   nichts gespeichert.
 - Lernstufen im Browser: je 40 Aufgaben pro Schlüssel in der Fünf-Finger-Lage nur C–G mit richtigem Finger;
   Oktave C4–C5; Stufe bleibt nach Neuladen.
+- Spielstand im Browser: Serie/Rekord/heute zählen richtig, bleiben nach Neuladen (Serie startet neu);
+  Notenname unter der Note an/aus, eigener Rekord ohne Namenshilfe.
 - Dunkles Thema: folgt dem System bei „Automatisch“, Umschalter und Auswahl wirken und bleiben nach Neuladen;
   Vollbild an/aus (Chromium).
 - Bundle als ES2019 geparst (für ältere Silk-Versionen).
