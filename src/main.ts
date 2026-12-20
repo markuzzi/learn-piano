@@ -3,7 +3,18 @@ import './style.css';
 import { Microphone } from './audio/mic';
 import { OnsetTracker, type TrackerEvent } from './audio/tracker';
 import type { Frame } from './audio/analyze';
-import { type Mode, type Task, type Verdict, VERDICT_TEXT, freqToNote, germanName, judge, nextTask } from './notes';
+import {
+  type Level,
+  type Mode,
+  type Task,
+  type Verdict,
+  VERDICT_TEXT,
+  fingerFor,
+  freqToNote,
+  germanName,
+  judge,
+  nextTask,
+} from './notes';
 import { loadSettings, resetCalibration, saveSettings } from './settings';
 import { Keyboard } from './ui/keyboard';
 import { fontsReady, renderNote } from './ui/staff';
@@ -19,7 +30,7 @@ const mic = new Microphone();
 const tracker = new OnsetTracker({ threshold: settings.threshold });
 const keyboard = new Keyboard($('kbd'));
 
-let task: Task = nextTask(settings.mode);
+let task: Task = nextTask(settings.mode, settings.level);
 let phase: 'asking' | 'feedback' | 'advancing' = 'asking';
 let stats = { right: 0, total: 0 };
 let advanceTimer = 0;
@@ -41,7 +52,7 @@ function showTask() {
 }
 
 function newTask() {
-  task = nextTask(settings.mode, task);
+  task = nextTask(settings.mode, settings.level, task);
   showTask();
 }
 
@@ -63,6 +74,8 @@ function answer(played: number | null, freq?: number) {
     const extra = freq ? ` (${freq.toFixed(1)} Hz)` : '';
     rows.push(['Erkannt', germanName(played) + extra]);
   }
+  const finger = settings.level === 'five' ? fingerFor(task.clef, task.midi) : null;
+  if (finger) rows.push(['Finger', finger]);
   $('details').innerHTML = rows.map(([k, val]) => `<dt>${k}</dt><dd>${val}</dd>`).join('');
 
   keyboard.clear();
@@ -94,6 +107,13 @@ function setMode(m: Mode) {
 document.querySelectorAll<HTMLButtonElement>('.modes button').forEach((b) => {
   b.onclick = () => setMode(b.dataset.mode as Mode);
 });
+
+const levelSel = $<HTMLSelectElement>('level');
+levelSel.onchange = () => {
+  settings.level = levelSel.value as Level;
+  saveSettings(settings);
+  newTask();
+};
 
 // ---------- Mikrofon ----------
 
@@ -260,6 +280,7 @@ $('calStart').onclick = () => {
 
 (async () => {
   applyTheme(settings.theme);
+  levelSel.value = settings.level;
   updateFsUi();
   renderSettings();
   updateThresholdMarker();

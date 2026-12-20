@@ -15,7 +15,15 @@ Bildschirmklaviatur antippen.
 
 ## Bedienung
 
-1. Modus wählen: Violinschlüssel (C4–A5), Bassschlüssel (E2–C4) oder gemischt. Im MVP nur weiße Tasten.
+1. Schlüssel wählen (Violin = rechte Hand, Bass = linke Hand, oder gemischt) und die Lernstufe:
+
+   | Stufe | Violinschlüssel (RH) | Bassschlüssel (LH) |
+   |---|---|---|
+   | Fünf-Finger-Lage C (Start) | C4–G4, Finger 1–5 | C3–G3, Finger 5–1 |
+   | Oktave C–C | C4–C5 | C3–C4 |
+   | Klangraum 2 | C4–F5 | G2–C4 |
+
+   Nur weiße Tasten. In der Fünf-Finger-Lage zeigt das Feedback auch den Finger (z. B. „RH 3“).
 2. **Mikrofon starten** tippen (der Browser fragt einmal nach der Berechtigung). **Stopp** gibt das Mikrofon frei;
    das passiert auch automatisch, wenn die App in den Hintergrund geht.
 3. Note lesen, laut sagen, Taste einzeln und ohne Pedal anschlagen.

@@ -104,6 +104,7 @@ button:disabled { opacity: 0.5; }
 .modes button:first-child { border-radius: 10px 0 0 10px; }
 .modes button:last-child { border-radius: 0 10px 10px 0; }
 .bar .modes button[aria-checked='true'] { background: #fff; color: #1f2a37; border-color: #fff; }
+.bar select { background: var(--barbtn); border-color: var(--barborder); color: #fff; }
 .score { font-variant-numeric: tabular-nums; font-size: 1.1rem; padding: 0 0.4rem; }
 
 .exercise {

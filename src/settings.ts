@@ -1,5 +1,5 @@
 // Lokale Einstellungen (nur localStorage, nichts verlässt das Gerät).
-import { DEFAULT_A4, type Mode } from './notes';
+import { DEFAULT_A4, type Level, type Mode } from './notes';
 import { DEFAULT_TRACKER } from './audio/tracker';
 
 export type ThemePref = 'auto' | 'light' | 'dark';
@@ -9,6 +9,7 @@ export interface Settings {
   threshold: number;
   calibratedAt: string | null;
   mode: Mode;
+  level: Level;
   showDebug: boolean;
   theme: ThemePref;
 }
@@ -20,6 +21,7 @@ export const DEFAULTS: Settings = {
   threshold: DEFAULT_TRACKER.threshold,
   calibratedAt: null,
   mode: 'treble',
+  level: 'five',
   showDebug: true,
   theme: 'auto',
 };

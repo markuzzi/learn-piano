@@ -1,11 +1,13 @@
 # Testprotokoll
 
-## Automatisiert (`npm test`, 32 Tests)
+## Automatisiert (`npm test`, 35 Tests)
 
 - **Frequenz → Note:** 440 Hz = A4, 261,63 Hz = C4 = MIDI 60; C3/C4/C5 sauber getrennt; verschobene Referenz
   (Klavier 30 und 45 Cent zu tief, A4 = 442 Hz) – mit Referenz richtig, wo 440 Hz falsch läge.
 - **Deutsche Namen:** H4 statt B4, B = Ais, Kreuztöne Cis/Dis/Fis/Gis, Oktavgrenze H2 → C3.
-- **Bewertung:** richtig / falsche Oktave / andere Note / unklar; Übungsbereiche nur weiße Tasten.
+- **Bewertung:** richtig / falsche Oktave / andere Note / unklar.
+- **Lernstufen:** Fünf-Finger-Lage C (RH C4–G4, LH C3–G3), Oktave (C4–C5, C3–C4), Klangraum 2 (C4–F5, G2–C4);
+  Fingersatz RH 1–5, LH 5–1; Aufgaben bleiben in Stufe und Schlüssel.
 - **Kalibrierung:** Schwelle aus Raumruhe; Ton oder Lärm während der Ruhemessung wird abgelehnt; A4-Median;
   widersprüchliche A4-Messungen abgelehnt; A4 eine Oktave daneben erkannt; C4-Prüfung.
 - **Erkennung mit synthetischem Klavierton** (Teiltöne, Inharmonizität, Abklingen, Rauschen; läuft durch Pitchy
@@ -23,6 +25,8 @@
 - Kalibrierung mit eingespeister WAV-Datei: Raumruhe −62 dBFS; A4 bei 436 Hz dreimal → Referenz 437,0 Hz;
   C4-Prüfung bestanden → gespeichert. Mit Ton in der Ruhephase → abgelehnt. Falsche Note bei der C4-Prüfung →
   nichts gespeichert.
+- Lernstufen im Browser: je 40 Aufgaben pro Schlüssel in der Fünf-Finger-Lage nur C–G mit richtigem Finger;
+  Oktave C4–C5; Stufe bleibt nach Neuladen.
 - Dunkles Thema: folgt dem System bei „Automatisch“, Umschalter und Auswahl wirken und bleiben nach Neuladen;
   Vollbild an/aus (Chromium).
 - Bundle als ES2019 geparst (für ältere Silk-Versionen).
@@ -42,7 +46,7 @@ Nicht simulierbar: echtes Tablet-Mikrofon, Silk, Raumakustik, echtes Klavier.
    Bitte beobachten, wie oft das beim normalen Sprechen passiert.
 7. **Ausklingender Ton**: richtig spielen, Taste halten; die nächste Aufgabe darf nicht beantwortet werden.
 8. **Dieselbe Taste zweimal neu anschlagen** (bei falscher Antwort): zweimal Feedback.
-9. **Tiefe Basstöne E2–G2**: richtige Oktave? (Tablet-Mikrofone geben tiefe Grundtöne schwach wieder.)
+9. **Tiefe Basstöne G2–H2**: richtige Oktave? (Tablet-Mikrofone geben tiefe Grundtöne schwach wieder.)
 10. Leises Spiel (piano): wird es noch erkannt, oder Kalibrierung wiederholen?
 11. Stopp → Mikrofon-Symbol in der Statusleiste verschwindet.
 11a. Vollbild-Taste in Silk: verschwinden Adress- und Statusleiste? Dunkles Thema gut lesbar am Notenpult?

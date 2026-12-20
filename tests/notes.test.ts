@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { freqToNote, germanName, judge, midiToFreq, nextTask, notesFor, vexKey, isWhite } from '../src/notes';
+import { fingerFor, freqToNote, germanName, judge, midiToFreq, nextTask, notesFor, vexKey, isWhite, type Level } from '../src/notes';
 
 describe('Frequenz → Note', () => {
   it('A4 = 440 Hz, mittleres C = C4 = MIDI 60', () => {
@@ -70,22 +70,46 @@ describe('Bewertung und Aufgaben', () => {
     expect(judge(60, 62)).toBe('wrong-note');
     expect(judge(60, null)).toBe('unclear');
   });
-  it('Übungsbereiche nur weiße Tasten in der Mittellage', () => {
-    expect(notesFor('treble').map(germanName)[0]).toBe('C4');
-    expect(notesFor('treble').at(-1)).toBe(81);
-    expect(notesFor('bass').map(germanName)[0]).toBe('E2');
-    expect(notesFor('bass').every(isWhite)).toBe(true);
+  it('Stufe Fünf-Finger-Lage in C: RH C4–G4, LH C3–G3', () => {
+    expect(notesFor('treble', 'five').map(germanName)).toEqual(['C4', 'D4', 'E4', 'F4', 'G4']);
+    expect(notesFor('bass', 'five').map(germanName)).toEqual(['C3', 'D3', 'E3', 'F3', 'G3']);
   });
-  it('nextTask wiederholt nicht direkt und wechselt im Modus gemischt', () => {
-    let t = nextTask('mixed');
-    const clefs = new Set<string>();
-    for (let i = 0; i < 200; i++) {
-      const n = nextTask('mixed', t);
-      expect(n.midi).not.toBe(t.midi);
-      expect(notesFor(n.clef)).toContain(n.midi);
-      clefs.add(n.clef);
-      t = n;
+  it('Stufe Oktave: C4–C5 und C3–C4', () => {
+    expect(notesFor('treble', 'octave').map(germanName)).toEqual(['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'H4', 'C5']);
+    expect(notesFor('bass', 'octave').map(germanName)).toEqual(['C3', 'D3', 'E3', 'F3', 'G3', 'A3', 'H3', 'C4']);
+  });
+  it('Stufe Klangraum 2: RH C4–F5, LH G2–C4; nur weiße Tasten', () => {
+    expect(notesFor('treble', 'wide').map(germanName)).toEqual(
+      ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'H4', 'C5', 'D5', 'E5', 'F5'],
+    );
+    expect(notesFor('bass', 'wide').map(germanName)).toEqual(
+      ['G2', 'A2', 'H2', 'C3', 'D3', 'E3', 'F3', 'G3', 'A3', 'H3', 'C4'],
+    );
+    for (const l of ['five', 'octave', 'wide'] as Level[]) {
+      expect(notesFor('bass', l).every(isWhite)).toBe(true);
+      expect(notesFor('treble', l).every(isWhite)).toBe(true);
     }
-    expect(clefs).toEqual(new Set(['treble', 'bass']));
+  });
+  it('Fingersatz wie im Lehrbuch', () => {
+    expect(['C4', 'D4', 'E4', 'F4', 'G4'].map((_, i) => fingerFor('treble', notesFor('treble', 'five')[i]))).toEqual([
+      'RH 1', 'RH 2', 'RH 3', 'RH 4', 'RH 5',
+    ]);
+    expect(notesFor('bass', 'five').map((m) => fingerFor('bass', m))).toEqual(['LH 5', 'LH 4', 'LH 3', 'LH 2', 'LH 1']);
+    expect(fingerFor('treble', 69)).toBeNull();
+  });
+  it('nextTask bleibt in Stufe und Schlüssel, wiederholt nicht direkt, mischt im Modus gemischt', () => {
+    for (const level of ['five', 'octave', 'wide'] as Level[]) {
+      let t = nextTask('mixed', level);
+      const clefs = new Set<string>();
+      for (let i = 0; i < 200; i++) {
+        const n = nextTask('mixed', level, t);
+        expect(n.midi).not.toBe(t.midi);
+        expect(notesFor(n.clef, level)).toContain(n.midi);
+        clefs.add(n.clef);
+        t = n;
+      }
+      expect(clefs).toEqual(new Set(['treble', 'bass']));
+    }
+    expect(notesFor('treble', 'five')).toContain(nextTask('treble', 'five').midi);
   });
 });

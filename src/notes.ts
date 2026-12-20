@@ -51,17 +51,33 @@ export function freqToNote(freq: number, a4 = DEFAULT_A4): NoteReading {
   return { midi, cents: Math.round((m - midi) * 100) };
 }
 
-/** Übungsbereich je Schlüssel (MVP: weiße Tasten, Mittellage, je eine Hilfslinie). */
-export const RANGES: Record<Clef, [number, number]> = {
-  treble: [60, 81], // C4 (Hilfslinie unten) .. A5 (Hilfslinie oben)
-  bass: [40, 60], //   E2 (Hilfslinie unten) .. C4 (Hilfslinie oben)
+/**
+ * Lernstufen (nur weiße Tasten). Violinschlüssel = rechte Hand, Bassschlüssel = linke Hand.
+ * - five:   Fünf-Finger-Lage in C: RH C4–G4, LH C3–G3
+ * - octave: eine Oktave: RH C4–C5, LH C3–C4
+ * - wide:   Klangraum 2 (Lehrbuch): RH C4–F5, LH G2–C4
+ */
+export type Level = 'five' | 'octave' | 'wide';
+
+export const LEVELS: Record<Level, { label: string; ranges: Record<Clef, [number, number]> }> = {
+  five: { label: 'Fünf-Finger-Lage C', ranges: { treble: [60, 67], bass: [48, 55] } },
+  octave: { label: 'Oktave C–C', ranges: { treble: [60, 72], bass: [48, 60] } },
+  wide: { label: 'Klangraum 2', ranges: { treble: [60, 77], bass: [43, 60] } },
 };
 
-export function notesFor(clef: Clef, whiteOnly = true): number[] {
-  const [lo, hi] = RANGES[clef];
+export function notesFor(clef: Clef, level: Level = 'wide', whiteOnly = true): number[] {
+  const [lo, hi] = LEVELS[level].ranges[clef];
   const out: number[] = [];
   for (let m = lo; m <= hi; m++) if (!whiteOnly || isWhite(m)) out.push(m);
   return out;
+}
+
+/** Fingersatz der Fünf-Finger-Lage in C (RH: C4=1 … G4=5, LH: C3=5 … G3=1), sonst null. */
+export function fingerFor(clef: Clef, midi: number): string | null {
+  const five = notesFor(clef, 'five');
+  const i = five.indexOf(midi);
+  if (i < 0) return null;
+  return clef === 'treble' ? `RH ${i + 1}` : `LH ${5 - i}`;
 }
 
 export interface Task {
@@ -70,10 +86,10 @@ export interface Task {
 }
 
 /** Zufällige Aufgabe; wiederholt nicht direkt dieselbe Note. */
-export function nextTask(mode: Mode, prev?: Task, rnd: () => number = Math.random): Task {
+export function nextTask(mode: Mode, level: Level = 'wide', prev?: Task, rnd: () => number = Math.random): Task {
   for (;;) {
     const clef: Clef = mode === 'mixed' ? (rnd() < 0.5 ? 'treble' : 'bass') : mode;
-    const pool = notesFor(clef);
+    const pool = notesFor(clef, level);
     const midi = pool[Math.floor(rnd() * pool.length)];
     if (!prev || prev.midi !== midi) return { clef, midi };
   }
