@@ -46,6 +46,9 @@
 - Eigene Lieder: Sichern als JSON-Download, Laden aus JSON und aus Textdatei mit `#lied=`-Link, nach Löschen des
   Speichers wiederhergestellt.
 - Akkorde (gleichzeitige Töne beider Hände): ein erkannter Ton genügt, der zweite getippte Ton zählt nicht als Fehler.
+- Notenblatt-Modus: Für Elise (3/8), Passacaglia (♭), Präludium gezeichnet; im Wartemodus nächster Ton blau,
+  gespielte grün; im Durchlauf verpasste rot, Blatt scrollt zur aktuellen Zeile; nur rechte Hand → linke grau;
+  hell und dunkel; Wahl bleibt nach Neuladen.
 - Namenshilfe aus: Name erscheint erst nach dem richtigen Ton, keine Anleitungstexte.
 - Dunkles Thema: folgt dem System bei „Automatisch“, Umschalter und Auswahl wirken und bleiben nach Neuladen;
   Vollbild an/aus (Chromium).
@@ -79,5 +82,6 @@ Nicht simulierbar: echtes Tablet-Mikrofon, Silk, Raumakustik, echtes Klavier.
 12d. **Anhören auf dem Tablet:** Klingt der Klavierklang (Lautstärke des Tablets)? Läuft er synchron zu den Balken?
 12e. **Übertragung:** Datei per Bluetooth aufs Tablet geschickt und mit „Laden (Datei)“ geöffnet?
 12f. **Zweihändig mit Mikrofon:** Werden gleichzeitige Töne beider Hände als ein Treffer gezählt?
+12g. **Notenblatt auf dem Tablet:** Noten groß genug? Läuft der Positionsbalken flüssig, blättert es rechtzeitig?
 13. Kommt oft „Nicht eindeutig“ bei sauber gespielten Tönen? Dann sind die Stabilitätskriterien für dein Klavier zu
    streng (`src/audio/tracker.ts`: 5 Fenster innerhalb ±15 Cent, Drift max. 50 Cent) – Rückmeldung genügt.

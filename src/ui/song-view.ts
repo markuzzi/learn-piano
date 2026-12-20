@@ -4,10 +4,12 @@ import { CLASSICS, FlowSession, GRADE_TEXT, SONGS, SongSession, notesForHand, ty
 import { defToSong, deleteOwn, loadOwn, upsertOwn, validateDef, type OwnSongDef } from '../own-songs';
 import type { Keyboard } from './keyboard';
 import { Synth } from '../audio/synth';
+import { SheetView } from './sheet';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const BEST_KEY = 'learn-piano.songs.v1';
 const WAIT_KEY = 'learn-piano.songwait.v1';
+const SHEET_KEY = 'learn-piano.songsheet.v1';
 const GRADE_COLOR: Record<Grade | 'wrong', string> = {
   perfect: '--ok',
   good: '--accent',
@@ -48,6 +50,8 @@ export class SongView {
   private best = loadBest();
   private flashHit = 0;
   private synth = new Synth();
+  private sheet = new SheetView($('songSheet'));
+  private sheetMode = localStorage.getItem(SHEET_KEY) === '1';
   private demo = false; // „Anhören“: Lied wird vorgespielt, nichts gewertet
   private sounded = new Set<number>();
   active = false;
@@ -71,6 +75,17 @@ export class SongView {
       if (this.playing) this.pause();
       else this.start();
     };
+    $('songSheetBtn').onclick = () => {
+      this.sheetMode = !this.sheetMode;
+      try {
+        localStorage.setItem(SHEET_KEY, this.sheetMode ? '1' : '0');
+      } catch {
+        /* ignorieren */
+      }
+      this.applySheetMode();
+      this.draw();
+    };
+    this.applySheetMode();
     $('songListen').onclick = () => (this.demo && this.playing ? this.reset() : this.listen());
     $('songRestart').onclick = () => {
       this.reset();
@@ -220,6 +235,15 @@ export class SongView {
     this.active = false;
     this.pause();
     this.clearTarget();
+  }
+
+  private applySheetMode() {
+    const b = $('songSheetBtn');
+    b.setAttribute('aria-pressed', String(this.sheetMode));
+    b.title = this.sheetMode ? 'Fallende Balken statt Notenblatt' : 'Notenblatt statt Balken';
+    $('songSheet').hidden = !this.sheetMode;
+    this.canvas.parentElement!.classList.toggle('sheet-mode', this.sheetMode);
+    this.sheet.invalidate();
   }
 
   private listenBtn(on: boolean) {
@@ -455,7 +479,7 @@ export class SongView {
     // Hilfslinien je C-Taste
     ctx.fillStyle = col('--line');
     for (let m = this.kbd.lo; m <= this.kbd.hi; m += 1) {
-      if (m % 12 !== 0) continue;
+      if (m % 12 !== 0 || this.sheetMode) continue;
       const r = this.kbd.keyRect(m);
       if (r) ctx.fillRect(r.left - box.left, 0, 1, H);
     }
@@ -464,7 +488,11 @@ export class SongView {
     if (!s) return;
     const ppb = H / BEATS_VISIBLE;
     const now = performance.now();
-    s.notes.forEach((n, i) => {
+    if (this.sheetMode) {
+      this.sheet.render(this.song, s.notes, `${this.song.id}/${this.hand}/${s.notes.length}`);
+      this.sheet.update(s);
+    }
+    (this.sheetMode ? [] : s.notes).forEach((n, i) => {
       const bottom = H - (n.start - s.pos) * ppb;
       const top = bottom - n.dur * ppb + 3;
       if (top > H || bottom < 0) return;

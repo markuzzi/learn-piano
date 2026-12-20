@@ -17,7 +17,7 @@ export class Keyboard {
   constructor(
     private container: HTMLElement,
     readonly lo = 36, // C2
-    readonly hi = 84, // C6
+    readonly hi = 88, // E6
   ) {
     const whites = [];
     for (let m = lo; m <= hi; m++) if (isWhite(m)) whites.push(m);

@@ -57,10 +57,15 @@ abgezogen (⚙︎ → „Mikrofon-Verzögerung“, Standard 60 ms; erscheinen Mi
 | Alle meine Entchen, Morgen kommt der Weihnachtsmann | Oktave C–C |
 | Ode an die Freude (beide Hände) | Fünf-Finger-Lage C, beide Hände |
 
-**Klassik** (beide Hände, gemeinfrei; „vereinfacht“ = eigene einfache Fassung): Für Elise (Anfang, Beethoven),
+**Klassik** (beide Hände, gemeinfrei; „vereinfacht“ = eigene einfache Fassung): Für Elise (Beethoven; Thema und erster Zwischenteil, Form A A B A),
 Menuett in G (Petzold), Präludium in C (Anfang, Bach), Kanon in D (Pachelbel), Passacaglia (nach Händel),
 Gymnopédie Nr. 1 (Anfang, Satie). Geschützte Werke (z. B. Einaudi, Tiersen, Yiruma, Zimmer, Senneville) sind
 bewusst nicht enthalten – sie lassen sich aus eigenen Noten privat als „Eigenes Lied“ eingeben.
+
+**♫ (Notenblatt)** schaltet von den fallenden Balken auf echte Noten um: Klaviersystem mit Violin- und
+Bassschlüssel, Taktangabe, Vorzeichen, Pausen und Balken. Der nächste Ton ist blau, gespielte Töne grün, verpasste rot,
+die nicht geübte Hand grau; ein Balken zeigt die Position, das Blatt blättert zeilenweise mit. Funktioniert im
+Durchlauf, mit „Warten“ und beim Anhören. Die Wahl bleibt gespeichert.
 
 **▶ (Anhören)** spielt das gewählte Lied mit einfachem Klavierklang (Web Audio) vor, beide Hände, im eingestellten
 Tempo; die Balken laufen mit und die Tasten leuchten. Dabei wird nichts gewertet. „Start“ beginnt danach das eigene Spiel.
@@ -108,6 +113,8 @@ Aufbau:
 | `src/audio/analyze.ts` | Pegel (RMS) und Tonhöhe (Pitchy/MPM) eines Messfensters – ohne Browser-API |
 | `src/audio/tracker.ts` | Anschlagserkennung, Stabilitätsprüfung, ein Ergebnis pro Anschlag |
 | `src/audio/mic.ts` | getUserMedia + AnalyserNode, Start/Stopp |
+| `src/notation.ts` | Lied → Takte, Notenwerte, Pausen und Haltebögen für das Notenblatt |
+| `src/ui/sheet.ts` | Notenblatt-Ansicht (VexFlow), Farben und Positionsbalken |
 | `src/songs.ts` | Lieder, Melodie-Parser, Wartemodus und Sterne |
 | `src/own-songs.ts` | Eigene Lieder: lokal speichern, prüfen, Import-Link |
 | `src/stats.ts` | Serie, Rekorde, Tageszähler |

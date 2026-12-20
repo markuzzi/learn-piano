@@ -26,6 +26,7 @@ export interface Song {
   classic?: boolean; // klassisches Stück (gemeinfrei), Tonumfang der ganzen Bildschirm-Klaviatur
   info?: string; // Komponist, Quelle, Bearbeitung
   meter?: string; // Taktangabe, falls nicht x/4 (z. B. 3/8)
+  flats?: boolean; // im Notenblatt mit ♭ statt ♯ schreiben (Lied enthält B, Es, As …)
 }
 
 const PC: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, H: 11 };
@@ -58,7 +59,11 @@ export function parseMelody(text: string, hand: Hand = 'right'): SongNote[] {
   return out;
 }
 
+/** Schreibt der Text erniedrigte Töne (B, Es, As, Des …)? Dann im Notenblatt ♭ verwenden. */
+const usesFlats = (text: string) => /(?:^|[\s|])(?:b|as|es|[cdfgah]es)\d/i.test(text);
+
 const song = (id: string, title: string, level: Level, bpm: number, melody: string): Song => ({
+  flats: usesFlats(melody),
   id,
   title,
   level,
@@ -81,7 +86,7 @@ export function twoHandSong(
   const notes = [...parseMelody(right, 'right'), ...parseMelody(left, 'left')].sort(
     (a, b) => a.start - b.start || (a.hand === b.hand ? 0 : a.hand === 'left' ? -1 : 1),
   );
-  return { id, title, level, bpm, beatsPerBar, twoHands: true, notes };
+  return { id, title, level, bpm, beatsPerBar, twoHands: true, notes, flats: usesFlats(`${right} ${left}`) };
 }
 
 export const SONGS: Song[] = [
@@ -143,30 +148,37 @@ export const SONGS: Song[] = [
   ),
 ];
 
+// Für Elise, Thema (Takte 1–7, ohne Schlusstakt); linke Hand Takte 1–8
+const ELISE_A_R = `E5:0.5 Dis5:0.5 E5:0.5 H4:0.5 D5:0.5 C5:0.5 | A4:1 P:0.5 C4:0.5 E4:0.5 A4:0.5 |
+  H4:1 P:0.5 E4:0.5 Gis4:0.5 H4:0.5 | C5:1 P:0.5 E4:0.5 E5:0.5 Dis5:0.5 |
+  E5:0.5 Dis5:0.5 E5:0.5 H4:0.5 D5:0.5 C5:0.5 | A4:1 P:0.5 C4:0.5 E4:0.5 A4:0.5 |
+  H4:1 P:0.5 E4:0.5 C5:0.5 H4:0.5 |`;
+const ELISE_A_L = `P:3 | A2:0.5 E3:0.5 A3:0.5 P:1.5 | E2:0.5 E3:0.5 Gis3:0.5 P:1.5 | A2:0.5 E3:0.5 A3:0.5 P:1.5 |
+  P:3 | A2:0.5 E3:0.5 A3:0.5 P:1.5 | E2:0.5 E3:0.5 Gis3:0.5 P:1.5 | A2:0.5 E3:0.5 A3:0.5 P:1.5`;
+
 /** Klassische Stücke, alle gemeinfrei (Komponisten seit über 70 Jahren tot); vereinfachte Fassungen sind eigene. */
 const classic = (s: Song, info: string, meter?: string): Song => ({ ...s, classic: true, info, meter });
 
 export const CLASSICS: Song[] = [
   classic(
-    // 3/8-Takt, ein Schlag = Achtel; Auftakt mit Pause aufgefüllt
+    // 3/8-Takt, ein Schlag = Achtel. Form A A B A (Rondo-Thema mit Zwischenteil); Auftakt mit Pause aufgefüllt
     twoHandSong(
       'elise',
-      'Für Elise (Anfang)',
+      'Für Elise',
       'wide',
       100,
       3,
-      `P:2 E5:0.5 Dis5:0.5 |
-       E5:0.5 Dis5:0.5 E5:0.5 H4:0.5 D5:0.5 C5:0.5 | A4:1 P:0.5 C4:0.5 E4:0.5 A4:0.5 |
-       H4:1 P:0.5 E4:0.5 Gis4:0.5 H4:0.5 | C5:1 P:0.5 E4:0.5 E5:0.5 Dis5:0.5 |
-       E5:0.5 Dis5:0.5 E5:0.5 H4:0.5 D5:0.5 C5:0.5 | A4:1 P:0.5 C4:0.5 E4:0.5 A4:0.5 |
-       H4:1 P:0.5 E4:0.5 C5:0.5 H4:0.5 | A4:3`,
-      `P:3 |
-       P:3 | A2:0.5 E3:0.5 A3:0.5 P:1.5 |
-       E2:0.5 E3:0.5 Gis3:0.5 P:1.5 | A2:0.5 E3:0.5 A3:0.5 P:1.5 |
-       P:3 | A2:0.5 E3:0.5 A3:0.5 P:1.5 |
-       E2:0.5 E3:0.5 Gis3:0.5 P:1.5 | A2:0.5 E3:0.5 A3:2`,
+      `P:2 E5:0.5 Dis5:0.5 | ${ELISE_A_R} A4:1 P:1 E5:0.5 Dis5:0.5 |
+       ${ELISE_A_R} A4:1 P:0.5 H4:0.5 C5:0.5 D5:0.5 |
+       E5:1.5 G4:0.5 F5:0.5 E5:0.5 | D5:1.5 F4:0.5 E5:0.5 D5:0.5 | C5:1.5 E4:0.5 D5:0.5 C5:0.5 |
+       H4:1 P:0.5 E4:0.5 E5:0.5 P:0.5 | P:0.5 E5:0.5 E6:0.5 P:1 Dis5:0.5 | E5:0.5 P:1 Dis5:0.5 E5:0.5 Dis5:0.5 |
+       ${ELISE_A_R} A4:1 P:2`,
+      `P:3 | ${ELISE_A_L} | ${ELISE_A_L} |
+       C3:0.5 G3:0.5 C4:0.5 P:1.5 | G2:0.5 G3:0.5 H3:0.5 P:1.5 | A2:0.5 E3:0.5 A3:0.5 P:1.5 |
+       E2:0.5 E3:0.5 P:2 | P:3 | P:3 |
+       ${ELISE_A_L.replace(/A3:0\.5 P:1\.5$/, 'A3:2')}`,
     ),
-    'Ludwig van Beethoven (1810), Takte 1–8',
+    'Ludwig van Beethoven (1810), Rondo-Thema mit erstem Zwischenteil (ohne den Mittelteil in a-Moll)',
     '3/8',
   ),
   classic(

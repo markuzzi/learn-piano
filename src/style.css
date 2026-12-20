@@ -250,3 +250,15 @@ body.view-songs .songs + .kbd-wrap { margin: 0 0.5rem; padding: 0; }
   .exercise { grid-template-columns: 1fr; }
   .bar h1 { display: none; }
 }
+
+/* Notenblatt im Liedmodus */
+.sheet { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; padding-bottom: 40%; }
+.sheet-host svg { display: block; }
+.sheet svg { fill: var(--ink); stroke: var(--ink); }
+.sheet svg .n-other { fill: var(--muted); stroke: var(--muted); }
+.sheet svg .n-cur { fill: var(--accent); stroke: var(--accent); }
+.sheet svg .n-done { fill: var(--ok); stroke: var(--ok); }
+.sheet svg .n-miss { fill: var(--err); stroke: var(--err); }
+.sheet-playhead { position: absolute; left: 0; top: 0; width: 14px; margin-left: -7px; border-radius: 7px; background: var(--accent); opacity: 0.18; pointer-events: none; will-change: transform; }
+.song-stage.sheet-mode canvas { pointer-events: none; }
+.song-bar button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: #fff; }
