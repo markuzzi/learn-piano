@@ -25,7 +25,7 @@
 
 ## Im Browser geprüft (Chromium, 1280 × 800 = Fire HD 10, und 800 × 1280)
 
-- Bildschirmtasten: falsche Taste, Oktavfehler, richtige Taste (nächste Note nach 1,3 s), Modi, Punktestand.
+- Bildschirmtasten: falsche Taste, Oktavfehler, richtige Taste (nächste Note nach 0,35 s; ohne Namenshilfe 0,65 s), Modi, Punktestand.
 - Mikrofon mit eingespeister WAV-Datei (synthetisches C4): Erkennung C4 262 Hz, Feedback je nach Aufgabe richtig,
   falsche Oktave oder andere Note; Stopp gibt das Mikrofon frei.
 - Kalibrierung mit eingespeister WAV-Datei: Raumruhe −62 dBFS; A4 bei 436 Hz dreimal → Referenz 437,0 Hz;
@@ -85,6 +85,7 @@ Nicht simulierbar: echtes Tablet-Mikrofon, Silk, Raumakustik, echtes Klavier.
 12c. **Durchlaufmodus mit Mikrofon:** Erscheinen sauber im Takt gespielte Töne als *Perfekt/Gut*? Wenn fast alles
    *Spät* ist: ⚙︎ → Mikrofon-Verzögerung erhöhen (z. B. 100–150 ms).
 12d. **Anhören auf dem Tablet:** Klingt der Klavierklang (Lautstärke des Tablets)? Läuft er synchron zu den Balken?
+12d2. **MIDI-Import:** ⚙︎ → „Laden (Datei)“ mit einer .mid-Datei: Lied erscheint unter „Eigene Lieder“, Hinweise (Akkorde, Vorschläge, Tonumfang) plausibel?
 12e. **Übertragung:** Datei per Bluetooth aufs Tablet geschickt und mit „Laden (Datei)“ geöffnet?
 12f. **Zweihändig mit Mikrofon:** Werden gleichzeitige Töne beider Hände als ein Treffer gezählt?
 12g. **Notenblatt auf dem Tablet:** Noten groß genug? Läuft der Positionsbalken flüssig, blättert es rechtzeitig?

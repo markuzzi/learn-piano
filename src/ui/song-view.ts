@@ -110,7 +110,9 @@ export class SongView {
       editId = d?.id;
       f.title.value = d?.title ?? '';
       f.bpm.value = String(d?.bpm ?? 80);
-      f.beats.value = String(d?.beatsPerBar ?? 4);
+      const beats = String(d?.beatsPerBar ?? 4);
+      if (![...f.beats.options].some((o) => o.value === beats)) f.beats.add(new Option(d?.meter ?? `${beats} Schläge`, beats));
+      f.beats.value = beats;
       f.right.value = d?.right ?? '';
       f.left.value = d?.left ?? '';
       $('ownMsg').textContent = '';
@@ -120,7 +122,10 @@ export class SongView {
     $('ownEdit').onclick = () => open(loadOwn().find((d) => `own:${d.id}` === this.song.id));
     $('ownCancel').onclick = () => dlg.close();
     $('ownSave').onclick = () => {
+      const old = loadOwn().find((x) => x.id === editId);
       const d = {
+        // Taktangabe und Tonart (z. B. aus einem MIDI-Import) bleiben erhalten, solange der Takt gleich bleibt
+        ...(old && old.beatsPerBar === Number(f.beats.value) ? { meter: old.meter, key: old.key } : {}),
         id: editId,
         title: f.title.value.trim(),
         bpm: Number(f.bpm.value),

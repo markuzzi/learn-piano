@@ -21,6 +21,7 @@ import { fontsReady, renderNote } from './ui/staff';
 import { CalibrationWizard } from './ui/calibration-wizard';
 import { SongView } from './ui/song-view';
 import { synth } from './audio/synth';
+import { midiToSong, parseMidi } from './midi-import';
 import { setKeepAwake, wakeLockSupported } from './ui/wakelock';
 import { decodeDef, exportOwn, importOwn, loadOwn, upsertOwn, validateDef } from './own-songs';
 import { applyTheme, effectiveTheme, onSystemThemeChange } from './ui/theme';
@@ -42,6 +43,8 @@ let missedThisTask = false; // Fehlversuch bei der aktuellen Aufgabe -> zählt n
 let advanceTimer = 0;
 let prevSolved: number | null = null; // zuletzt richtig gespielte Taste (klingt evtl. noch nach)
 let taskShownAt = 0;
+const NEXT_DELAY_MS = 350; // Pause nach „Richtig“ bis zur nächsten Note
+const NEXT_DELAY_REVEAL_MS = 650;
 let muteUntil = 0; // solange hört das Mikrofon den eigenen Rückmelde-Ton – nicht werten
 
 // ---------- Übung ----------
@@ -87,7 +90,7 @@ function answer(played: number | null, freq?: number) {
   if (finger) rows.push(['Finger', finger]);
   $('details').innerHTML = rows.map(([k, val]) => `<dt>${k}</dt><dd>${val}</dd>`).join('');
 
-  if (settings.sound && (v === 'correct' || v === 'wrong-note' || v === 'wrong-octave')) {
+  if (settings.feedbackSound && (v === 'correct' || v === 'wrong-note' || v === 'wrong-octave')) {
     synth.feedback(v === 'correct' ? 'ok' : 'bad');
     muteUntil = performance.now() + 500;
   }
@@ -102,7 +105,8 @@ function answer(played: number | null, freq?: number) {
     $('hint').textContent = '';
     prevSolved = task.midi;
     phase = 'advancing';
-    advanceTimer = window.setTimeout(newTask, 1300);
+    // zügig weiter; ohne Namenshilfe etwas länger, damit der eingeblendete Name lesbar ist
+    advanceTimer = window.setTimeout(newTask, settings.showNames ? NEXT_DELAY_MS : NEXT_DELAY_REVEAL_MS);
   } else if (v === 'unclear') {
     $('hint').textContent = 'Nicht gewertet. Nochmal einzeln und ohne Pedal anschlagen.';
   } else {
@@ -136,19 +140,19 @@ function resetStreak() {
 }
 
 const soundBoxes = [$<HTMLInputElement>('soundBox'), $<HTMLInputElement>('setSound')];
-const applySound = () => soundBoxes.forEach((b) => (b.checked = settings.sound));
+const applySound = () => soundBoxes.forEach((b) => (b.checked = settings.feedbackSound));
 soundBoxes.forEach(
   (b) =>
     (b.onchange = () => {
-      settings.sound = b.checked;
+      settings.feedbackSound = b.checked;
       saveSettings(settings);
       applySound();
-      if (settings.sound) synth.feedback('ok'); // Hörprobe
+      if (settings.feedbackSound) synth.feedback('ok'); // Hörprobe
     }),
 );
 applySound();
 // AudioContext beim ersten Tippen freischalten, damit der Ton auch nach einer Mikrofon-Antwort klingt
-document.addEventListener('pointerdown', () => settings.sound && synth.ensure(), { once: false });
+document.addEventListener('pointerdown', () => settings.feedbackSound && synth.ensure(), { once: false });
 
 const fullBox = $<HTMLInputElement>('setFullKbd');
 const applyKeyboardRange = () => (settings.fullKeyboard ? keyboard.setRange(21, 108) : keyboard.setRange(36, 88));
@@ -375,10 +379,30 @@ $<HTMLInputElement>('ownFile').onchange = async (ev) => {
   const file = input.files?.[0];
   input.value = '';
   if (!file) return;
-  const { added, errors } = importOwn(await file.text());
+  const buf = await file.arrayBuffer();
+  const head = new Uint8Array(buf.slice(0, 4));
+  if (String.fromCharCode(...head) === 'MThd') {
+    try {
+      const title = file.name.replace(/\.(mid|midi)$/i, '').replace(/[_-]+/g, ' ').trim() || 'MIDI-Lied';
+      const { def, notes } = midiToSong(parseMidi(buf), title);
+      const err = validateDef({ ...def, id: 'neu' });
+      if (err) throw new Error(err);
+      const saved = upsertOwn(def);
+      $('ownIoMsg').textContent = `Geladen: ${saved.title}. ${notes.join(' ')}`;
+      setView('songs');
+      songView.selectId(`own:${saved.id}`);
+    } catch (e) {
+      $('ownIoMsg').textContent = `MIDI-Datei konnte nicht gelesen werden: ${(e as Error).message}`;
+    }
+    return;
+  }
+  const { added, errors } = importOwn(new TextDecoder().decode(buf));
   $('ownIoMsg').textContent =
     (added.length ? `Geladen: ${added.map((d) => d.title).join(', ')}. ` : '') + (errors.length ? `Probleme: ${errors.join(' · ')}` : '');
-  if (added.length) songView.selectId(`own:${added[0].id}`);
+  if (added.length) {
+    setView('songs');
+    songView.selectId(`own:${added[0].id}`);
+  }
 };
 $('statsReset').onclick = () => {
   if (!confirm('Alle Rekorde und Zähler löschen?')) return;

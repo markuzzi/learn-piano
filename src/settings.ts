@@ -15,7 +15,7 @@ export interface Settings {
   showNames: boolean; // Notenname unter der Note (Lernhilfe)
   view: 'read' | 'songs';
   micLatencyMs: number; // Ausgleich der Mikrofon-Verzögerung im Liedmodus
-  sound: boolean; // kurzer Ton bei richtig/falsch im Notenlesen
+  feedbackSound: boolean; // kurzer Ton bei richtig/falsch im Notenlesen (standardmäßig aus)
   keepAwake: boolean; // Bildschirm anlassen
   fullKeyboard: boolean; // Bildschirm-Klaviatur A0–C8 statt C2–E6
 }
@@ -33,7 +33,7 @@ export const DEFAULTS: Settings = {
   showNames: true,
   view: 'read',
   micLatencyMs: 60,
-  sound: true,
+  feedbackSound: false,
   keepAwake: true,
   fullKeyboard: false,
 };

@@ -119,13 +119,14 @@
         <button id="calReset">Zurücksetzen (440 Hz)</button>
         <button id="statsReset">Statistik löschen</button>
       </div>
-      <h3>Eigene Lieder übertragen</h3>
-      <p class="small">„Sichern“ speichert alle eigenen Lieder als Datei (Download). Die Datei z. B. per Bluetooth aufs
-        Tablet schicken und dort mit „Laden“ öffnen. Auch eine Textdatei mit <code>#lied=</code>-Links wird gelesen.</p>
+      <h3>Eigene Lieder: Dateien</h3>
+      <p class="small">„Laden“ öffnet eine <b>MIDI-Datei</b> (.mid, z. B. von mutopiaproject.org) und macht daraus ein eigenes Lied,
+        oder eine mit „Sichern“ gespeicherte Datei bzw. Textdatei mit <code>#lied=</code>-Links. „Sichern“ speichert alle eigenen
+        Lieder als Datei, z. B. um sie auf ein anderes Gerät zu übertragen.</p>
       <div class="row">
         <button id="ownExport">Sichern (Datei)</button>
         <button id="ownImport">Laden (Datei) …</button>
-        <input type="file" id="ownFile" accept=".json,.txt,application/json,text/plain" hidden />
+        <input type="file" id="ownFile" accept=".mid,.midi,.json,.txt,audio/midi,audio/x-midi,application/json,text/plain" hidden />
       </div>
       <p class="small" id="ownIoMsg"></p>
       <p class="small">Alles wird nur auf diesem Gerät verarbeitet und gespeichert. Kein Audio verlässt das Tablet, nichts wird aufgezeichnet.</p>

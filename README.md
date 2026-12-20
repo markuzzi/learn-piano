@@ -96,6 +96,11 @@ eigenen Lieder als `klavier-lieder-DATUM.json` herunter. Die Datei per Bluetooth
 einer App wie LocalSend aufs Tablet schicken, dort ⚙︎ → „Laden (Datei) …“ und die Datei auswählen (meist im Ordner
 *Download* oder *Bluetooth*). Eine Textdatei mit `#lied=`-Links wird ebenfalls gelesen. Gleichnamige Lieder werden ersetzt.
 
+**MIDI-Import:** ⚙︎ → „Laden (Datei) …“ liest auch `.mid`-Dateien (z. B. gemeinfreie Stücke von mutopiaproject.org) und
+legt sie als eigenes Lied an – rein im Browser, nichts wird hochgeladen. Akkorde werden auf einen Ton je Hand reduziert
+(rechts der oberste, links der unterste), Vorschläge entfallen, das Raster ist die 32stel; die Meldung nach dem Laden
+nennt, was vereinfacht wurde. Eine Spur wird bei C4 auf zwei Hände geteilt.
+
 Weitere gemeinfreie Lieder: in `src/songs.ts` als Text eintragen, z. B. `C4 D4 E4:2 | P:1 ...` (Name mit Oktave, `:Schläge`,
 `P` = Pause, `|` = Taktstrich). Die Tests prüfen Tonumfang und Taktlängen.
 

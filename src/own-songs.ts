@@ -11,6 +11,8 @@ export interface OwnSongDef {
   level?: Level;
   right: string; // Melodie-Text rechte Hand
   left?: string; // Melodie-Text linke Hand (leer = einhändig)
+  meter?: string; // Taktangabe, falls nicht x/4 (z. B. 6/8)
+  key?: string; // Tonart fürs Notenblatt (z. B. 'G', 'Dm')
 }
 
 const KEY = 'learn-piano.ownsongs.v1';
@@ -30,7 +32,7 @@ export function validateDef(d: OwnSongDef): string | null {
 
 export function defToSong(d: OwnSongDef): Song {
   const s = twoHandSong(`own:${d.id}`, d.title, d.level ?? 'wide', d.bpm, d.beatsPerBar, d.right, d.left ?? '');
-  return { ...s, twoHands: !!d.left?.trim(), own: true };
+  return { ...s, twoHands: !!d.left?.trim(), own: true, meter: d.meter, key: d.key };
 }
 
 export function loadOwn(): OwnSongDef[] {
