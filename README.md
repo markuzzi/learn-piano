@@ -1,0 +1,81 @@
+# Notenlesen am Klavier
+
+Kleine Browser-App zum Üben des Notenlesens am **akustischen Klavier**: Die App zeigt eine Note im Violin- oder
+Bassschlüssel, du sagst ihren Namen laut und spielst sie. Über das Mikrofon prüft die App, ob die richtige Taste
+**inklusive Oktave** getroffen wurde. Die Stimme wird nicht ausgewertet. Ohne Mikrofon kannst du die
+Bildschirmklaviatur antippen.
+
+**Online:** https://markuzzi.github.io/learn-piano/
+
+- Rein clientseitig: kein Backend, kein Konto, kein Upload, keine Aufnahme. Das Audiosignal wird nur im Browser
+  analysiert (Web Audio + [Pitchy](https://github.com/ianprime0509/pitchy)); gespeichert werden nur Stimmreferenz,
+  Pegelschwelle und Modus im `localStorage`.
+- Noten werden mit [VexFlow](https://www.vexflow.com/) als SVG gerendert.
+- Deutsche Notennamen (H statt B), wissenschaftliche Oktavzählung: **mittleres C = C4**, A4 = A über dem mittleren C.
+
+## Bedienung
+
+1. Modus wählen: Violinschlüssel (C4–A5), Bassschlüssel (E2–C4) oder gemischt. Im MVP nur weiße Tasten.
+2. **Mikrofon starten** tippen (der Browser fragt einmal nach der Berechtigung). **Stopp** gibt das Mikrofon frei;
+   das passiert auch automatisch, wenn die App in den Hintergrund geht.
+3. Note lesen, laut sagen, Taste einzeln und ohne Pedal anschlagen.
+4. Feedback: „Richtig“ (nach gut einer Sekunde kommt die nächste Note), „Richtiger Ton, falsche Oktave“, „Andere Note“
+   oder „Nicht eindeutig erkannt“. Die Klaviatur zeigt die gesuchte Taste (blau/grün) und die erkannte (rot).
+   „Nicht eindeutig“ zählt nicht als Fehler.
+5. Unten rechts die Testanzeige: Pegel (roter Strich = Schwelle), Hz, erkannte Note mit Cent-Abweichung.
+   Abschaltbar unter ⚙︎.
+
+### Kalibrierung (⚙︎ → Kalibrieren …)
+
+1. **Raumruhe**: 3 s still sein → Pegelschwelle (Ruhepegel + ca. 10 dB). Ist dabei ein Ton zu hören oder der Raum
+   zu laut, wird wiederholt.
+2. **A4** dreimal einzeln ohne Pedal spielen → Median als Stimmreferenz in Hz. Liegen die drei Messungen mehr als
+   15 Cent auseinander (oder war es nicht A4), wird nichts gespeichert und wiederholt.
+3. **C4** einmal spielen → prüft, ob die Oktave richtig erkannt wird. Erst dann wird gespeichert.
+
+Standard ohne Kalibrierung: A4 = 440 Hz. „Zurücksetzen“ stellt den Standard wieder her.
+
+## Entwicklung
+
+```
+npm install
+npm run dev        # http://localhost:5173 – Mikrofon funktioniert auf localhost ohne HTTPS
+npm test           # Unit-Tests (Vitest)
+npm run build      # statische Dateien nach dist/
+```
+
+Aufbau:
+
+| Datei | Inhalt |
+|---|---|
+| `src/notes.ts` | Notenlogik: MIDI, deutsche Namen, Frequenz ↔ Note, Übungsbereiche, Bewertung |
+| `src/audio/analyze.ts` | Pegel (RMS) und Tonhöhe (Pitchy/MPM) eines Messfensters – ohne Browser-API |
+| `src/audio/tracker.ts` | Anschlagserkennung, Stabilitätsprüfung, ein Ergebnis pro Anschlag |
+| `src/audio/mic.ts` | getUserMedia + AnalyserNode, Start/Stopp |
+| `src/calibration.ts` | Schwelle aus Raumruhe, A4-Median, Widerspruchs- und C4-Prüfung |
+| `src/ui/*`, `src/main.ts` | Oberfläche: Notensystem, Klaviatur, Kalibrierassistent |
+
+### Auf dem Tablet per HTTPS öffnen
+
+Das Mikrofon gibt es im Browser nur in einem *sicheren Kontext* (HTTPS oder localhost).
+
+- **Am einfachsten:** die GitHub-Pages-Adresse oben öffnen. Jeder Push auf `main` testet, baut und veröffentlicht
+  (`.github/workflows/pages.yml`). Einmalig im Repo einschalten: *Settings → Pages → Source: GitHub Actions*.
+- **Lokaler Stand im WLAN:** `npm run dev:https` startet Vite mit selbstsigniertem Zertifikat auf allen
+  Netzwerkschnittstellen. Auf dem Tablet `https://<IP-des-Rechners>:5173` öffnen und die Zertifikatswarnung
+  bestätigen („Erweitert → Weiter“).
+- **Alternativ per USB:** USB-Debugging am Tablet aktivieren, am Rechner `adb reverse tcp:5173 tcp:5173`, dann auf dem
+  Tablet `http://localhost:5173` öffnen – localhost gilt als sicher.
+
+### Hinweise zum Fire-Tablet
+
+- Der vorinstallierte Browser ist **Silk** (basiert auf Chromium). Der Build zielt auf ES2019/Chromium 79, damit auch
+  ältere Silk-Versionen den Code ausführen. Mikrofonfreigabe in Silk: beim ersten Start „Zulassen“, sonst
+  *Silk → Einstellungen → Website-Einstellungen → Mikrofon*. Silk über den Appstore aktuell halten.
+- Tablet aufs Notenpult stellen, Mikrofon (meist an der Oberkante) nicht abdecken.
+- Hochformat geht auch; dann scrollt die Klaviatur.
+
+## Grenzen des MVP
+
+Eine Note zur Zeit, keine Akkorde, kein MIDI, keine Vorzeichen, kein Zeitdruck, keine Kalibrierung pro Taste.
+Lang gezogene, gesungene Vokale können als Ton zählen (normales Sprechen wird verworfen). Mit gehaltenem Pedal oder nachklingenden Nachbartönen kann die Erkennung „nicht eindeutig“ melden oder sich irren.

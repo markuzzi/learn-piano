@@ -1,0 +1,44 @@
+// Lokale Einstellungen (nur localStorage, nichts verlässt das Gerät).
+import { DEFAULT_A4, type Mode } from './notes';
+import { DEFAULT_TRACKER } from './audio/tracker';
+
+export interface Settings {
+  a4: number;
+  threshold: number;
+  calibratedAt: string | null;
+  mode: Mode;
+  showDebug: boolean;
+}
+
+const KEY = 'learn-piano.settings.v1';
+
+export const DEFAULTS: Settings = {
+  a4: DEFAULT_A4,
+  threshold: DEFAULT_TRACKER.threshold,
+  calibratedAt: null,
+  mode: 'treble',
+  showDebug: true,
+};
+
+export function loadSettings(): Settings {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) return { ...DEFAULTS, ...JSON.parse(raw) };
+  } catch {
+    /* ignorieren */
+  }
+  return { ...DEFAULTS };
+}
+
+export function saveSettings(s: Settings) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(s));
+  } catch {
+    /* privat/voll: dann eben nicht */
+  }
+}
+
+/** Kalibrierung zurücksetzen, Modus und Anzeige behalten. */
+export function resetCalibration(s: Settings): Settings {
+  return { ...s, a4: DEFAULTS.a4, threshold: DEFAULTS.threshold, calibratedAt: null };
+}

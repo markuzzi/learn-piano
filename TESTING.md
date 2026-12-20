@@ -1,0 +1,48 @@
+# Testprotokoll
+
+## Automatisiert (`npm test`, 32 Tests)
+
+- **Frequenz → Note:** 440 Hz = A4, 261,63 Hz = C4 = MIDI 60; C3/C4/C5 sauber getrennt; verschobene Referenz
+  (Klavier 30 und 45 Cent zu tief, A4 = 442 Hz) – mit Referenz richtig, wo 440 Hz falsch läge.
+- **Deutsche Namen:** H4 statt B4, B = Ais, Kreuztöne Cis/Dis/Fis/Gis, Oktavgrenze H2 → C3.
+- **Bewertung:** richtig / falsche Oktave / andere Note / unklar; Übungsbereiche nur weiße Tasten.
+- **Kalibrierung:** Schwelle aus Raumruhe; Ton oder Lärm während der Ruhemessung wird abgelehnt; A4-Median;
+  widersprüchliche A4-Messungen abgelehnt; A4 eine Oktave daneben erkannt; C4-Prüfung.
+- **Erkennung mit synthetischem Klavierton** (Teiltöne, Inharmonizität, Abklingen, Rauschen; läuft durch Pitchy
+  und den echten Tracker):
+  richtige Taste, dieselbe Note eine Oktave höher, anderer Ton, Stille/Rauschen (kein Ereignis), ausklingender Ton
+  (kein zweites Ergebnis), dieselbe Taste zweimal neu angeschlagen (zwei Ergebnisse), neue Taste nach Loslassen bzw.
+  über leise nachklingender alter, Geräusch/Klopfen (= unklar, kein Fehler), zu leiser Anschlag (ignoriert), gesprochener Notenname als gleitende Stimme mit Vibrato (= unklar),
+  **alle Töne E2–A5** mit richtiger Oktave.
+
+## Im Browser geprüft (Chromium, 1280 × 800 = Fire HD 10, und 800 × 1280)
+
+- Bildschirmtasten: falsche Taste, Oktavfehler, richtige Taste (nächste Note nach 1,3 s), Modi, Punktestand.
+- Mikrofon mit eingespeister WAV-Datei (synthetisches C4): Erkennung C4 262 Hz, Feedback je nach Aufgabe richtig,
+  falsche Oktave oder andere Note; Stopp gibt das Mikrofon frei.
+- Kalibrierung mit eingespeister WAV-Datei: Raumruhe −62 dBFS; A4 bei 436 Hz dreimal → Referenz 437,0 Hz;
+  C4-Prüfung bestanden → gespeichert. Mit Ton in der Ruhephase → abgelehnt. Falsche Note bei der C4-Prüfung →
+  nichts gespeichert.
+- Bundle als ES2019 geparst (für ältere Silk-Versionen).
+
+## Noch am echten Klavier mit dem Fire-Tablet zu prüfen
+
+Nicht simulierbar: echtes Tablet-Mikrofon, Silk, Raumakustik, echtes Klavier.
+
+1. Seite in Silk öffnen, „Mikrofon starten“, Berechtigung erteilen. Testanzeige reagiert auf Klatschen?
+2. Kalibrierung komplett durchlaufen; angezeigte A4-Frequenz plausibel (meist 435–443 Hz)?
+3. **Richtige Taste** → „Richtig“.
+4. **Dieselbe Note eine Oktave höher** → „Richtiger Ton, falsche Oktave“, erkannt z. B. C5.
+5. **Anderer Ton** → „Andere Note“.
+6. **Stille** (eine Minute nichts spielen) → keine Wertung.
+6a. **Notennamen laut sagen**, ohne zu spielen → höchstens „Nicht eindeutig erkannt“. Gleitende Sprechstimme wird
+   verworfen (Tonhöhe muss vom Anschlag an stehen); ein lang gezogenes, gesungenes „Aaa“ kann aber als Ton zählen.
+   Bitte beobachten, wie oft das beim normalen Sprechen passiert.
+7. **Ausklingender Ton**: richtig spielen, Taste halten; die nächste Aufgabe darf nicht beantwortet werden.
+8. **Dieselbe Taste zweimal neu anschlagen** (bei falscher Antwort): zweimal Feedback.
+9. **Tiefe Basstöne E2–G2**: richtige Oktave? (Tablet-Mikrofone geben tiefe Grundtöne schwach wieder.)
+10. Leises Spiel (piano): wird es noch erkannt, oder Kalibrierung wiederholen?
+11. Stopp → Mikrofon-Symbol in der Statusleiste verschwindet.
+12. Läuft es flüssig (Pegelanzeige ruckelt nicht)?
+13. Kommt oft „Nicht eindeutig“ bei sauber gespielten Tönen? Dann sind die Stabilitätskriterien für dein Klavier zu
+   streng (`src/audio/tracker.ts`: 5 Fenster innerhalb ±15 Cent, Drift max. 50 Cent) – Rückmeldung genügt.

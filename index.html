@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#1f2a37" />
+    <title>Notenlesen am Klavier</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎹</text></svg>" />
+  </head>
+  <body>
+    <header class="bar">
+      <h1>Notenlesen</h1>
+      <div class="modes" role="radiogroup" aria-label="Schlüssel">
+        <button data-mode="treble" role="radio">Violinschlüssel</button>
+        <button data-mode="bass" role="radio">Bassschlüssel</button>
+        <button data-mode="mixed" role="radio">Gemischt</button>
+      </div>
+      <div class="spacer"></div>
+      <span class="score" id="score" title="richtig / gewertete Versuche">0 / 0</span>
+      <button id="mic" class="primary">Mikrofon starten</button>
+      <button id="settingsBtn" aria-label="Einstellungen">⚙︎</button>
+    </header>
+
+    <main class="exercise">
+      <section class="staff-card">
+        <div id="staff" class="staff"></div>
+        <p class="hint" id="hint">Sag den Namen laut und spiel die Taste.</p>
+      </section>
+      <section class="feedback-card" aria-live="polite">
+        <div id="verdict" class="verdict"></div>
+        <dl id="details" class="details"></dl>
+        <button id="skip">Nächste Note</button>
+        <div id="debug" class="debug">
+          <div class="meter" title="Pegel (Strich = Schwelle)"><div id="meterFill"></div><div id="meterTh"></div></div>
+          <div class="readout"><span id="dbgHz">– Hz</span><span id="dbgNote">–</span><span id="dbgState">Mikrofon aus</span></div>
+        </div>
+      </section>
+    </main>
+
+    <div id="kbd" class="kbd-wrap"></div>
+
+    <dialog id="settings">
+      <h2>Einstellungen</h2>
+      <dl class="details">
+        <dt>Stimmreferenz A4</dt><dd id="setA4"></dd>
+        <dt>Pegelschwelle</dt><dd id="setTh"></dd>
+        <dt>Kalibriert</dt><dd id="setDate"></dd>
+      </dl>
+      <label class="check"><input type="checkbox" id="setDebug" /> Testanzeige (Pegel, Hz, Note)</label>
+      <div class="row">
+        <button id="calStart" class="primary">Kalibrieren …</button>
+        <button id="calReset">Zurücksetzen (440 Hz)</button>
+      </div>
+      <p class="small">Alles wird nur auf diesem Gerät verarbeitet und gespeichert. Kein Audio verlässt das Tablet, nichts wird aufgezeichnet.</p>
+      <div class="row end"><button id="setClose">Schließen</button></div>
+    </dialog>
+
+    <dialog id="cal">
+      <h2>Kalibrierung <span id="calStep" class="small"></span></h2>
+      <p id="calText"></p>
+      <div id="calKbd" class="kbd-wrap small"></div>
+      <ul id="calList" class="callist"></ul>
+      <p id="calMsg" class="msg"></p>
+      <div class="row end">
+        <button id="calCancel">Abbrechen</button>
+        <button id="calRetry" hidden>Wiederholen</button>
+        <button id="calNext" class="primary">Weiter</button>
+      </div>
+    </dialog>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
