@@ -218,7 +218,17 @@ dialog { max-height: 92vh; overflow: auto; }
 .tempo span { min-width: 2.2em; font-variant-numeric: tabular-nums; color: var(--ink); }
 .song-status { flex: 1; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
 #songSel { max-width: 250px; }
-.song-bar .tempo input { width: 90px; }
+.song-bar .tempo input { width: 90px; margin: 0; }
+/* alles auf einer Linie: gleiche Höhe, keine Außenabstände */
+.song-bar > * { margin: 0; }
+.song-bar > select, .song-bar > button, .song-bar > label, .song-bar > .song-status { height: 44px; display: flex; align-items: center; }
+.song-bar > select { display: block; flex: 0 1 auto; min-width: 110px; text-overflow: ellipsis; }
+.song-bar { flex-wrap: nowrap; }
+.song-bar > .song-status { min-width: 0; overflow: hidden; text-overflow: ellipsis; justify-content: flex-end; }
+.song-bar > :not(select):not(.song-status) { flex-shrink: 0; }
+.song-bar .check { margin: 0; line-height: 1; }
+.song-bar .check input { margin: 0; }
+.song-bar button.icon { width: 44px; padding: 0; justify-content: center; font-size: 1.15rem; }
 .song-stage { position: relative; flex: 1; min-height: 200px; background: var(--card); border-radius: var(--radius) var(--radius) 0 0; overflow: hidden; }
 #songCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .song-overlay {

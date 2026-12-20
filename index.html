@@ -72,12 +72,12 @@
         <label class="tempo">Tempo <input type="range" id="tempo" min="30" max="140" step="5" /> <span id="tempoVal"></span></label>
         <label class="check small-check" title="Jeder Balken wartet, bis der Ton gespielt ist"><input type="checkbox" id="songWait" /> Warten</label>
         <span id="songStatus" class="song-status"></span>
-        <button id="songListen" title="Lied vorspielen">▶ Anhören</button>
+        <button id="songListen" class="icon" title="Anhören (Lied vorspielen)" aria-label="Anhören">▶&#xFE0E;</button>
         <button id="songStart" class="primary">Start</button>
         <button id="songRestart">Neu</button>
-        <button id="ownNew" title="Eigenes Lied eingeben">＋ Eigenes</button>
-        <button id="ownEdit" hidden>Bearbeiten</button>
-        <button id="ownDelete" hidden>Löschen</button>
+        <button id="ownNew" class="icon" title="Eigenes Lied eingeben" aria-label="Eigenes Lied">＋</button>
+        <button id="ownEdit" class="icon" title="Eigenes Lied bearbeiten" aria-label="Bearbeiten" hidden>✎</button>
+        <button id="ownDelete" class="icon" title="Eigenes Lied löschen" aria-label="Löschen" hidden>✕</button>
       </div>
       <div class="song-stage">
         <canvas id="songCanvas"></canvas>

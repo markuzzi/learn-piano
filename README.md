@@ -62,13 +62,13 @@ Menuett in G (Petzold), Präludium in C (Anfang, Bach), Kanon in D (Pachelbel), 
 Gymnopédie Nr. 1 (Anfang, Satie). Geschützte Werke (z. B. Einaudi, Tiersen, Yiruma, Zimmer, Senneville) sind
 bewusst nicht enthalten – sie lassen sich aus eigenen Noten privat als „Eigenes Lied“ eingeben.
 
-**▶ Anhören** spielt das gewählte Lied mit einfachem Klavierklang (Web Audio) vor, beide Hände, im eingestellten
+**▶ (Anhören)** spielt das gewählte Lied mit einfachem Klavierklang (Web Audio) vor, beide Hände, im eingestellten
 Tempo; die Balken laufen mit und die Tasten leuchten. Dabei wird nichts gewertet. „Start“ beginnt danach das eigene Spiel.
 
 **Zweihändige Lieder** (blau = rechte Hand, lila = linke Hand): wählbar *Beide Hände*, *Nur rechte* oder *Nur linke
 Hand*; die andere Hand läuft dann blass als Begleitung mit. Gleichzeitige Töne werden nacheinander gespielt.
 
-**Eigene Lieder** (z. B. aus dem Lehrbuch): „＋ Eigenes“ öffnet ein Formular für Titel, Tempo, Takt und die Töne beider
+**Eigene Lieder** (z. B. aus dem Lehrbuch): „＋“ (Eigenes Lied) öffnet ein Formular für Titel, Tempo, Takt und die Töne beider
 Hände. Sie werden **nur auf diesem Gerät** gespeichert (localStorage), nicht im öffentlichen Code – geschützte
 Bearbeitungen aus Lehrbüchern gehören deshalb hierhin. Ein Link der Form `…/learn-piano/#lied=…` importiert ein Lied
 direkt; der Teil nach `#` wird vom Browser nie an einen Server gesendet.

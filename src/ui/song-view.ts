@@ -187,7 +187,7 @@ export class SongView {
     this.demo = false;
     this.sounded.clear();
     this.synth.stopAll();
-    $('songListen').textContent = '▶ Anhören';
+    this.listenBtn(false);
     this.clearTarget();
     const notes = notesForHand(this.song, this.hand);
     this.session = this.waitBox.checked ? new SongSession(notes) : new FlowSession(notes);
@@ -204,7 +204,7 @@ export class SongView {
       this.waitBox.checked
         ? 'Tippe „Start“ oder spiel den ersten Ton. Jeder Balken wartet an der Klaviatur, bis du die Taste spielst.'
         : 'Tippe „Start“. Das Lied läuft durch – spiel jeden Ton, wenn sein Balken die Klaviatur erreicht.'
-    } „Anhören“ spielt es dir erst vor.${
+    } „▶“ spielt es dir erst vor.${
       this.song.twoHands ? ' Blau = rechte Hand, lila = linke Hand.' : ''
     }</span>`;
     this.updateStatus();
@@ -222,13 +222,20 @@ export class SongView {
     this.clearTarget();
   }
 
+  private listenBtn(on: boolean) {
+    const b = $('songListen');
+    b.textContent = on ? '■\uFE0E' : '▶\uFE0E'; // Textform, kein buntes Emoji
+    b.title = on ? 'Vorspielen beenden' : 'Anhören (Lied vorspielen)';
+    b.setAttribute('aria-label', on ? 'Stopp' : 'Anhören');
+  }
+
   /** Lied mit Klavierklang vorspielen; alle Töne beider Hände klingen, die Balken laufen mit. */
   private listen() {
     this.reset();
     this.synth.ensure(); // AudioContext im Tipp-Ereignis anlegen (sonst stumm)
     this.session = new FlowSession(notesForHand(this.song, this.hand), 2);
     this.demo = true;
-    $('songListen').textContent = '■ Stopp';
+    this.listenBtn(true);
     this.updateStatus();
     this.start();
   }
@@ -362,9 +369,9 @@ export class SongView {
   private finishDemo() {
     this.pause();
     this.demo = false;
-    $('songListen').textContent = '▶ Anhören';
+    this.listenBtn(false);
     this.overlay.hidden = false;
-    this.overlay.innerHTML = `<b>${esc(this.song.title)}</b><span>Angehört.</span><span class="small">„▶ Anhören“ spielt es noch einmal, „Neu“ startet dein eigenes Spiel.</span>`;
+    this.overlay.innerHTML = `<b>${esc(this.song.title)}</b><span>Angehört.</span><span class="small">„▶“ spielt es noch einmal, „Neu“ startet dein eigenes Spiel.</span>`;
     this.session = null;
     this.draw();
   }
