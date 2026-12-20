@@ -10,22 +10,38 @@ const BH = 100;
 export type KeyMark = 'target' | 'correct' | 'wrong' | 'played';
 
 export class Keyboard {
-  readonly svg: SVGSVGElement;
+  svg!: SVGSVGElement;
   private keys = new Map<number, SVGRectElement>();
   private onPress: (midi: number) => void = () => {};
 
   constructor(
     private container: HTMLElement,
-    readonly lo = 36, // C2
-    readonly hi = 88, // E6
+    public lo = 36, // C2
+    public hi = 88, // E6
   ) {
+    this.build();
+  }
+
+  /** Tonumfang ändern (z. B. volle Klaviatur A0–C8); zeichnet die Klaviatur neu. */
+  setRange(lo: number, hi: number) {
+    if (lo === this.lo && hi === this.hi) return;
+    this.lo = lo;
+    this.hi = hi;
+    this.svg.remove();
+    this.keys.clear();
+    this.build();
+  }
+
+  private build() {
+    const { lo, hi, container } = this;
     const whites = [];
     for (let m = lo; m <= hi; m++) if (isWhite(m)) whites.push(m);
     const width = whites.length * WW;
     this.svg = document.createElementNS(NS, 'svg');
     this.svg.setAttribute('viewBox', `0 0 ${width} ${WH}`);
     this.svg.classList.add('keyboard');
-    this.svg.style.minWidth = `${whites.length * 30}px`;
+    // große Klaviatur: Tasten dürfen schmal werden (nur Anzeige); sonst Mindestbreite zum Tippen
+    this.svg.style.minWidth = whites.length > 36 ? '0' : `${whites.length * 30}px`;
 
     const xOf = new Map<number, number>();
     whites.forEach((m, i) => xOf.set(m, i * WW));

@@ -20,6 +20,8 @@ import { Keyboard } from './ui/keyboard';
 import { fontsReady, renderNote } from './ui/staff';
 import { CalibrationWizard } from './ui/calibration-wizard';
 import { SongView } from './ui/song-view';
+import { synth } from './audio/synth';
+import { setKeepAwake, wakeLockSupported } from './ui/wakelock';
 import { decodeDef, exportOwn, importOwn, loadOwn, upsertOwn, validateDef } from './own-songs';
 import { applyTheme, effectiveTheme, onSystemThemeChange } from './ui/theme';
 import { fullscreenSupported, isFullscreen, onFullscreenChange, toggleFullscreen } from './ui/fullscreen';
@@ -40,6 +42,7 @@ let missedThisTask = false; // Fehlversuch bei der aktuellen Aufgabe -> zählt n
 let advanceTimer = 0;
 let prevSolved: number | null = null; // zuletzt richtig gespielte Taste (klingt evtl. noch nach)
 let taskShownAt = 0;
+let muteUntil = 0; // solange hört das Mikrofon den eigenen Rückmelde-Ton – nicht werten
 
 // ---------- Übung ----------
 
@@ -84,6 +87,10 @@ function answer(played: number | null, freq?: number) {
   if (finger) rows.push(['Finger', finger]);
   $('details').innerHTML = rows.map(([k, val]) => `<dt>${k}</dt><dd>${val}</dd>`).join('');
 
+  if (settings.sound && (v === 'correct' || v === 'wrong-note' || v === 'wrong-octave')) {
+    synth.feedback(v === 'correct' ? 'ok' : 'bad');
+    muteUntil = performance.now() + 500;
+  }
   keyboard.clear();
   keyboard.mark(task.midi, v === 'correct' ? 'correct' : 'target');
   if (played !== null && played !== task.midi) keyboard.mark(played, 'wrong');
@@ -127,6 +134,43 @@ function resetStreak() {
   stats = { ...stats, streak: 0 };
   renderStats();
 }
+
+const soundBoxes = [$<HTMLInputElement>('soundBox'), $<HTMLInputElement>('setSound')];
+const applySound = () => soundBoxes.forEach((b) => (b.checked = settings.sound));
+soundBoxes.forEach(
+  (b) =>
+    (b.onchange = () => {
+      settings.sound = b.checked;
+      saveSettings(settings);
+      applySound();
+      if (settings.sound) synth.feedback('ok'); // Hörprobe
+    }),
+);
+applySound();
+// AudioContext beim ersten Tippen freischalten, damit der Ton auch nach einer Mikrofon-Antwort klingt
+document.addEventListener('pointerdown', () => settings.sound && synth.ensure(), { once: false });
+
+const fullBox = $<HTMLInputElement>('setFullKbd');
+const applyKeyboardRange = () => (settings.fullKeyboard ? keyboard.setRange(21, 108) : keyboard.setRange(36, 88));
+fullBox.checked = settings.fullKeyboard;
+fullBox.onchange = () => {
+  settings.fullKeyboard = fullBox.checked;
+  saveSettings(settings);
+  applyKeyboardRange();
+  if (songView.active) songView.reset();
+  else showTask();
+};
+applyKeyboardRange();
+
+const awakeBox = $<HTMLInputElement>('setAwake');
+awakeBox.checked = settings.keepAwake;
+$('awakeNote').textContent = wakeLockSupported() ? '' : '(von diesem Browser nicht unterstützt)';
+awakeBox.onchange = () => {
+  settings.keepAwake = awakeBox.checked;
+  saveSettings(settings);
+  setKeepAwake(settings.keepAwake);
+};
+setKeepAwake(settings.keepAwake);
 
 const namesBox = $<HTMLInputElement>('showNames');
 namesBox.onchange = () => {
@@ -243,6 +287,7 @@ function onTrackerEvent(e: TrackerEvent) {
     if (e.type === 'note') songView.onPlayed(freqToNote(e.freq, settings.a4).midi, e.onsetT - settings.micLatencyMs);
     return;
   }
+  if (performance.now() < muteUntil) return; // eigener Rückmelde-Ton
   // Nachklang der vorigen, richtig gespielten Taste: nicht werten, auf den nächsten Anschlag warten
   if (e.type === 'unclear') {
     if (prevSolved !== null && performance.now() - taskShownAt < 1500) return;

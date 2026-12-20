@@ -3,7 +3,7 @@ import { germanPitchName } from '../notes';
 import { CLASSICS, FlowSession, GRADE_TEXT, SONGS, SongSession, notesForHand, type Grade, type HandChoice, type Song } from '../songs';
 import { defToSong, deleteOwn, loadOwn, upsertOwn, validateDef, type OwnSongDef } from '../own-songs';
 import type { Keyboard } from './keyboard';
-import { Synth } from '../audio/synth';
+import { synth } from '../audio/synth';
 import { SheetView } from './sheet';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -49,7 +49,7 @@ export class SongView {
   private last = 0;
   private best = loadBest();
   private flashHit = 0;
-  private synth = new Synth();
+  private synth = synth;
   private sheet = new SheetView($('songSheet'));
   private sheetMode = localStorage.getItem(SHEET_KEY) === '1';
   private demo = false; // „Anhören“: Lied wird vorgespielt, nichts gewertet

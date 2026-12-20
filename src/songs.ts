@@ -2,6 +2,7 @@
 // Melodien: traditionelle Kinderlieder bzw. gemeinfreie Werke (Beethoven 1824, Pierpont 1857).
 // Lieder aus Lehrbüchern (geschützte Bearbeitungen) gehören NICHT hierher, sondern in „Eigene Lieder“ (own-songs.ts).
 import type { Level } from './notes';
+import { MUTOPIA } from './mutopia-songs';
 
 export type Hand = 'right' | 'left';
 /** Was geübt wird: eine Hand oder beide (bei zweihändigen Liedern). */
@@ -12,6 +13,7 @@ export interface SongNote {
   start: number; // Schläge ab Liedbeginn
   dur: number; // Schläge
   hand: Hand;
+  alt?: number; // Schreibweise: +1 = erhöht (♯), −1 = erniedrigt (♭), 0 = Stammton
 }
 
 export interface Song {
@@ -26,6 +28,7 @@ export interface Song {
   classic?: boolean; // klassisches Stück (gemeinfrei), Tonumfang der ganzen Bildschirm-Klaviatur
   info?: string; // Komponist, Quelle, Bearbeitung
   meter?: string; // Taktangabe, falls nicht x/4 (z. B. 3/8)
+  key?: string; // Tonart für die Vorzeichnung im Notenblatt (z. B. 'G', 'Dm', 'Bb')
   flats?: boolean; // im Notenblatt mit ♭ statt ♯ schreiben (Lied enthält B, Es, As …)
 }
 
@@ -33,13 +36,18 @@ const PC: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, H: 11 }
 
 /** Notenname mit Oktave in MIDI, deutsch: "C4", "H3", "Fis4", "B3" (= erniedrigtes H). */
 export function parseNoteName(s: string): number {
+  return parseNote(s).midi;
+}
+
+/** wie parseNoteName, zusätzlich die Schreibweise (alt: +1 = ♯, −1 = ♭) */
+export function parseNote(s: string): { midi: number; alt: number } {
   const m = /^([A-H])(is|es|s)?(-?\d)$/.exec(s);
   if (!m) throw new Error(`Unbekannte Note: ${s}`);
   const [, letter, acc, oct] = m;
   const base = letter === 'B' ? 10 : PC[letter];
   if (base === undefined) throw new Error(`Unbekannte Note: ${s}`);
   const shift = acc === 'is' ? 1 : acc ? -1 : 0;
-  return (Number(oct) + 1) * 12 + base + shift;
+  return { midi: (Number(oct) + 1) * 12 + base + shift, alt: letter === 'B' ? shift - 1 : shift };
 }
 
 /**
@@ -53,7 +61,7 @@ export function parseMelody(text: string, hand: Hand = 'right'): SongNote[] {
     const [name, beats] = tok.split(':');
     const dur = beats ? Number(beats) : 1;
     if (!(dur > 0)) throw new Error(`Ungültige Dauer: ${tok}`);
-    if (name !== 'P') out.push({ midi: parseNoteName(name), start: t, dur, hand });
+    if (name !== 'P') out.push({ ...parseNote(name), start: t, dur, hand });
     t += dur;
   }
   return out;
@@ -183,43 +191,10 @@ export const CLASSICS: Song[] = [
     'Ludwig van Beethoven (1810), Rondo-Thema mit erstem Zwischenteil (ohne den Mittelteil in a-Moll)',
     '3/8',
   ),
-  classic(
-    twoHandSong(
-      'menuett',
-      'Menuett in G',
-      'wide',
-      84,
-      3,
-      `D5 G4:0.5 A4:0.5 H4:0.5 C5:0.5 | D5 G4 G4 | E5 C5:0.5 D5:0.5 E5:0.5 Fis5:0.5 | G5 G4 G4 |
-       C5 D5:0.5 C5:0.5 H4:0.5 A4:0.5 | H4 C5:0.5 H4:0.5 A4:0.5 G4:0.5 | Fis4 G4:0.5 A4:0.5 H4:0.5 G4:0.5 | A4:3 |
-       D5 G4:0.5 A4:0.5 H4:0.5 C5:0.5 | D5 G4 G4 | E5 C5:0.5 D5:0.5 E5:0.5 Fis5:0.5 | G5 G4 G4 |
-       C5 D5:0.5 C5:0.5 H4:0.5 A4:0.5 | H4 C5:0.5 H4:0.5 A4:0.5 G4:0.5 | A4 H4:0.5 A4:0.5 G4:0.5 Fis4:0.5 | G4:3`,
-      `G3:2 A3 | H3:3 | C4:3 | H3:3 |
-       A3:3 | G3:3 | D4 H3 G3 | D4 D3:0.5 C4:0.5 H3:0.5 A3:0.5 |
-       H3:2 A3 | G3 H3 G3 | C4:3 | H3 C4:0.5 H3:0.5 A3:0.5 G3:0.5 |
-       A3:2 Fis3 | G3:2 H3 | C4 D4 D3 | G3:2 G2`,
-    ),
-    'Christian Petzold (um 1725), aus dem Notenbüchlein für Anna Magdalena Bach',
-  ),
-  classic(
-    // Takte 1–4 mit gebrochenen Akkorden in Sechzehnteln, Schluss auf C-Dur; ein Schlag = Achtel (8 je Takt)
-    twoHandSong(
-      'praeludium',
-      'Präludium in C (Anfang)',
-      'wide',
-      90,
-      8,
-      `P:1 G3:0.5 C4:0.5 E4:0.5 G3:0.5 C4:0.5 E4:0.5 P:1 G3:0.5 C4:0.5 E4:0.5 G3:0.5 C4:0.5 E4:0.5 |
-       P:1 A3:0.5 D4:0.5 F4:0.5 A3:0.5 D4:0.5 F4:0.5 P:1 A3:0.5 D4:0.5 F4:0.5 A3:0.5 D4:0.5 F4:0.5 |
-       P:1 G3:0.5 D4:0.5 F4:0.5 G3:0.5 D4:0.5 F4:0.5 P:1 G3:0.5 D4:0.5 F4:0.5 G3:0.5 D4:0.5 F4:0.5 |
-       P:1 G3:0.5 C4:0.5 E4:0.5 G3:0.5 C4:0.5 E4:0.5 P:1 G3:0.5 C4:0.5 E4:0.5 G3:0.5 C4:0.5 E4:0.5 |
-       P:1 G3:0.5 C4:0.5 E4:6`,
-      `C3:0.5 E3:3.5 C3:0.5 E3:3.5 | C3:0.5 D3:3.5 C3:0.5 D3:3.5 |
-       H2:0.5 D3:3.5 H2:0.5 D3:3.5 | C3:0.5 E3:3.5 C3:0.5 E3:3.5 | C3:0.5 E3:7.5`,
-    ),
-    'Johann Sebastian Bach (1722), Wohltemperiertes Klavier I, Takte 1–4',
-    '4/4',
-  ),
+  ...MUTOPIA.map((d) => ({
+    ...classic(twoHandSong(d.id, d.title, 'wide', d.bpm, d.beatsPerBar, d.right, d.left), d.info, d.meter),
+    key: d.key,
+  })),
   classic(
     // Bass-Folge D A h fis G D G A, zuerst Halbe in der Oberstimme, dann die bekannte Viertel-Melodie
     twoHandSong(

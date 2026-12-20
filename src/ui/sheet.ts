@@ -13,8 +13,6 @@ const BASS_DY = 85; // Abstand Violin- zu Bass-System
 
 const SHARP = ['c', 'c', 'd', 'd', 'e', 'f', 'f', 'g', 'g', 'a', 'a', 'b'];
 const SHARP_ACC = [0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0];
-const FLAT = ['c', 'd', 'd', 'e', 'e', 'f', 'g', 'g', 'a', 'a', 'b', 'b'];
-const FLAT_ACC = [0, -1, 0, -1, 0, 0, -1, 0, -1, 0, -1, 0];
 
 export interface SheetState {
   isCurrent(i: number): boolean;
@@ -77,15 +75,18 @@ export class SheetView {
     );
     const measures = buildMeasures(staffNotes, song);
     const flats = !!song.flats;
+    const key = song.key ?? 'C';
     const W = width / SCALE;
 
+    const sig = keyAlters(key);
+    const keyW = { C: 0, Am: 0, G: 14, Em: 14, F: 14, Dm: 14, D: 26, Bm: 26, Bb: 26, Gm: 26 }[key] ?? 38;
     // Takte auf Zeilen verteilen: Mindestbreite nach Notenzahl
     const minW = (m: SheetMeasure) => 36 + 24 * Math.max(m.hands.right.length, m.hands.left.length, 2);
     const systems: SheetMeasure[][] = [];
     let line: SheetMeasure[] = [];
     let used = 0;
     for (const m of measures) {
-      const head = line.length ? 0 : systems.length ? 50 : 80;
+      const head = line.length ? 0 : (systems.length ? 50 : 80) + keyW;
       if (line.length && (used + minW(m) + head > W - LEFT - 10 || line.length >= 6)) {
         systems.push(line);
         line = [];
@@ -101,11 +102,12 @@ export class SheetView {
     renderer.resize(W, H);
     const ctx = renderer.getContext();
     const ties: StaveTie[] = [];
+    const sysOf = new Map<StaveNote, number>();
     const pendingTie = { right: null as StaveNote | null, left: null as StaveNote | null };
 
     systems.forEach((sysBars, si) => {
       const y = 10 + si * SYS_H;
-      const head = si === 0 ? 80 : 50;
+      const head = (si === 0 ? 80 : 50) + keyW;
       const total = sysBars.reduce((a, m) => a + minW(m), 0);
       const free = W - LEFT - 10 - head;
       let x = LEFT;
@@ -116,6 +118,10 @@ export class SheetView {
         if (bi === 0) {
           treble.addClef('treble');
           bass.addClef('bass');
+          if (key !== 'C' && key !== 'Am') {
+            treble.addKeySignature(key);
+            bass.addKeySignature(key);
+          }
           if (si === 0) {
             treble.addTimeSignature(timeSig);
             bass.addTimeSignature(timeSig);
@@ -134,9 +140,10 @@ export class SheetView {
 
         // Töne der linken Hand ab F4 stehen (wie im Klaviersatz üblich) im oberen System, Hals nach unten
         const isHigh = (it: SheetItem) => it.midi !== null && it.midi >= HIGH_LEFT;
+        const accMaps: Record<string, Map<string, number>> = { treble: new Map(), bass: new Map() };
+        const accOf = (clef: string) => accMaps[clef];
         const mk = (hand: Hand, part: 'main' | 'high' = 'main') => {
           const clef = hand === 'right' || part === 'high' ? 'treble' : 'bass';
-          const acc = new Map<string, number>(); // Vorzeichen gelten bis zum Taktende
           const vexNotes: (StaveNote | GhostNote)[] = [];
           const idx: number[] = [];
           const tieKey = hand;
@@ -148,15 +155,25 @@ export class SheetView {
               continue;
             }
             const shown: SheetItem = part === 'main' && high ? { ...it, midi: null, index: -1 } : it;
-            const n = this.makeNote(shown, clef, flats, acc, pendingTie[tieKey] !== null, part === 'high');
+            const n = this.makeNote(shown, clef, flats, accOf(clef), sig, pendingTie[tieKey] !== null, part === 'high');
             vexNotes.push(n);
             idx.push(shown.index);
             if (shown.midi === null) continue;
             if (pendingTie[tieKey]) {
-              ties.push(new StaveTie({ firstNote: pendingTie[tieKey], lastNote: n, firstIndexes: [0], lastIndexes: [0] }));
+              const first = pendingTie[tieKey]!;
+              if (sysOf.get(first) === si) {
+                ties.push(new StaveTie({ firstNote: first, lastNote: n, firstIndexes: [0], lastIndexes: [0] }));
+              } else {
+                // Haltebogen über das Zeilenende: zwei halbe Bögen
+                ties.push(new StaveTie({ firstNote: first, lastNote: null, firstIndexes: [0], lastIndexes: [0] }));
+                ties.push(new StaveTie({ firstNote: null, lastNote: n, firstIndexes: [0], lastIndexes: [0] }));
+              }
               pendingTie[tieKey] = null;
             }
-            if (it.tieNext) pendingTie[tieKey] = n;
+            if (it.tieNext) {
+              pendingTie[tieKey] = n;
+              sysOf.set(n, si);
+            }
           }
           const voice = new Voice({ numBeats: meter.num, beatValue: meter.den }).setMode(Voice.Mode.SOFT).addTickables(vexNotes);
           return { voice, vexNotes, idx, items: m.hands[hand] };
@@ -220,19 +237,37 @@ export class SheetView {
     this.host.style.height = '';
   }
 
-  private makeNote(it: SheetItem, clef: string, flats: boolean, acc: Map<string, number>, tiedIn: boolean, stemDown = false): StaveNote {
+  private makeNote(
+    it: SheetItem,
+    clef: string,
+    flats: boolean,
+    acc: Map<string, number>,
+    sig: Record<string, number>,
+    tiedIn: boolean,
+    stemDown = false,
+  ): StaveNote {
     if (it.midi === null) {
       const n = new StaveNote({ keys: [clef === 'treble' ? 'b/4' : 'd/3'], duration: it.dur + 'd'.repeat(it.dots) + 'r', clef });
       if (it.dots) Dot.buildAndAttach([n], { all: true });
       return n;
     }
+    // Schreibweise: aus dem Liedtext (Fis/Ges), sonst je nach Lied ♯ oder ♭; Vorzeichen setzt VexFlow je Takt/Tonart
     const pc = pitchClass(it.midi);
-    const letter = (flats ? FLAT : SHARP)[pc];
-    const alter = (flats ? FLAT_ACC : SHARP_ACC)[pc];
-    const oct = octave(it.midi);
-    const n = new StaveNote({ keys: [`${letter}/${oct}`], duration: it.dur + 'd'.repeat(it.dots), clef, autoStem: !stemDown, ...(stemDown ? { stemDirection: -1 } : {}) });
+    const black = SHARP_ACC[pc] === 1;
+    const alter = it.alt !== undefined && (black ? it.alt !== 0 : true) ? it.alt : black ? (flats ? -1 : 1) : 0;
+    const natural = it.midi - alter; // Stammton
+    const letter = SHARP[pitchClass(natural)];
+    const oct = octave(natural);
+    const n = new StaveNote({
+      keys: [`${letter}${alter === 1 ? '#' : alter === -1 ? 'b' : ''}/${oct}`],
+      duration: it.dur + 'd'.repeat(it.dots),
+      clef,
+      autoStem: !stemDown,
+      ...(stemDown ? { stemDirection: -1 } : {}),
+    });
+    // Vorzeichen: gilt je Tonhöhe bis zum Taktende; Ausgangspunkt ist die Vorzeichnung der Tonart
     const k = `${letter}${oct}`;
-    const cur = acc.get(k) ?? 0;
+    const cur = acc.get(k) ?? sig[letter] ?? 0;
     if (alter !== cur && !tiedIn) n.addModifier(new Accidental(alter === 1 ? '#' : alter === -1 ? 'b' : 'n'), 0);
     acc.set(k, alter);
     if (it.dots) Dot.buildAndAttach([n], { all: true });
@@ -288,4 +323,18 @@ export class SheetView {
   invalidate() {
     this.key = '';
   }
+}
+
+const KEY_COUNT: Record<string, number> = {
+  C: 0, G: 1, D: 2, A: 3, E: 4, F: -1, Bb: -2, Eb: -3, Ab: -4,
+  Am: 0, Em: 1, Bm: 2, 'F#m': 3, 'C#m': 4, Dm: -1, Gm: -2, Cm: -3, Fm: -4,
+};
+
+/** Vorzeichnung einer Tonart: Stammton → +1 (♯) oder −1 (♭) */
+export function keyAlters(key: string): Record<string, number> {
+  const n = KEY_COUNT[key] ?? 0;
+  const out: Record<string, number> = {};
+  const order = n > 0 ? 'fcgdaeb' : 'beadgcf';
+  for (let i = 0; i < Math.abs(n); i++) out[order[i]] = n > 0 ? 1 : -1;
+  return out;
 }

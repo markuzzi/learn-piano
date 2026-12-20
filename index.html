@@ -43,7 +43,10 @@
         <div id="staff" class="staff"></div>
         <div class="staff-foot">
           <p class="hint" id="hint"></p>
-          <label class="check small-check"><input type="checkbox" id="showNames" /> Namen anzeigen</label>
+          <span class="foot-checks">
+            <label class="check small-check" title="Kurzer Ton bei richtig oder falsch"><input type="checkbox" id="soundBox" /> Ton</label>
+            <label class="check small-check"><input type="checkbox" id="showNames" /> Namen anzeigen</label>
+          </span>
         </div>
       </section>
       <section class="feedback-card" aria-live="polite">
@@ -101,6 +104,9 @@
         <dt>Bester Tag</dt><dd id="setBestDay"></dd>
       </dl>
       <label class="check"><input type="checkbox" id="setDebug" /> Testanzeige (Pegel, Hz, Note)</label>
+      <label class="check"><input type="checkbox" id="setSound" /> Ton bei richtig/falsch (Notenlesen)</label>
+      <label class="check"><input type="checkbox" id="setFullKbd" /> Volle Klaviatur A0–C8 (schmale Tasten)</label>
+      <label class="check"><input type="checkbox" id="setAwake" /> Bildschirm anlassen <span class="small" id="awakeNote"></span></label>
       <label class="field">Darstellung
         <select id="setTheme">
           <option value="auto">Automatisch (wie System)</option>

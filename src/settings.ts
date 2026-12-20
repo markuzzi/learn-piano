@@ -15,6 +15,9 @@ export interface Settings {
   showNames: boolean; // Notenname unter der Note (Lernhilfe)
   view: 'read' | 'songs';
   micLatencyMs: number; // Ausgleich der Mikrofon-Verzögerung im Liedmodus
+  sound: boolean; // kurzer Ton bei richtig/falsch im Notenlesen
+  keepAwake: boolean; // Bildschirm anlassen
+  fullKeyboard: boolean; // Bildschirm-Klaviatur A0–C8 statt C2–E6
 }
 
 const KEY = 'learn-piano.settings.v1';
@@ -30,6 +33,9 @@ export const DEFAULTS: Settings = {
   showNames: true,
   view: 'read',
   micLatencyMs: 60,
+  sound: true,
+  keepAwake: true,
+  fullKeyboard: false,
 };
 
 export function loadSettings(): Settings {

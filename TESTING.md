@@ -50,6 +50,10 @@
   gespielte grün; im Durchlauf verpasste rot, Blatt scrollt zur aktuellen Zeile; nur rechte Hand → linke grau;
   hell und dunkel; Wahl bleibt nach Neuladen.
 - Nachklang: nach „Richtig“ wird dieselbe Taste bei der nächsten Aufgabe ignoriert (Hinweis, kein Fehler, Serie bleibt).
+- Mutopia-Stücke: Umsetzer prüft Raster, Taktzahl und Tonumfang; Notenblatt mit Vorzeichnung (g-Moll: zwei ♭),
+  Haltebögen über das Zeilenende, Invention 13 mit Balken und Notenblatt angesehen.
+- Rückmelde-Ton: falsch → tiefer Ton, richtig → zwei helle Töne, mit Haken „Ton“ aus → kein Ton.
+- Volle Klaviatur: 88 Tasten A0–C8 passen ohne Scrollen auf 1280 px; Bildschirm-anlassen-Schalter vorhanden.
 - Namenshilfe aus: Name erscheint erst nach dem richtigen Ton, keine Anleitungstexte.
 - Dunkles Thema: folgt dem System bei „Automatisch“, Umschalter und Auswahl wirken und bleiben nach Neuladen;
   Vollbild an/aus (Chromium).
@@ -84,5 +88,7 @@ Nicht simulierbar: echtes Tablet-Mikrofon, Silk, Raumakustik, echtes Klavier.
 12e. **Übertragung:** Datei per Bluetooth aufs Tablet geschickt und mit „Laden (Datei)“ geöffnet?
 12f. **Zweihändig mit Mikrofon:** Werden gleichzeitige Töne beider Hände als ein Treffer gezählt?
 12g. **Notenblatt auf dem Tablet:** Noten groß genug? Läuft der Positionsbalken flüssig, blättert es rechtzeitig?
+12h. **Rückmelde-Ton mit Mikrofon:** Löst der eigene Ton der App eine falsche Wertung aus? (Soll nicht; 0,5 s Pause.)
+12i. **Bildschirm anlassen:** Bleibt der Bildschirm in Silk an? Steht unter ⚙︎ „nicht unterstützt“?
 13. Kommt oft „Nicht eindeutig“ bei sauber gespielten Tönen? Dann sind die Stabilitätskriterien für dein Klavier zu
    streng (`src/audio/tracker.ts`: 5 Fenster innerhalb ±15 Cent, Drift max. 50 Cent) – Rückmeldung genügt.

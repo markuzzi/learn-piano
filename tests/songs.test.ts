@@ -15,10 +15,11 @@ describe('Lieder', () => {
 
   it('Melodie mit Dauern, Taktstrichen und Pausen', () => {
     expect(parseMelody('C4 D4:2 | P:1 E4:0.5')).toEqual([
-      { midi: 60, start: 0, dur: 1, hand: 'right' },
-      { midi: 62, start: 1, dur: 2, hand: 'right' },
-      { midi: 64, start: 4, dur: 0.5, hand: 'right' },
+      { midi: 60, alt: 0, start: 0, dur: 1, hand: 'right' },
+      { midi: 62, alt: 0, start: 1, dur: 2, hand: 'right' },
+      { midi: 64, alt: 0, start: 4, dur: 0.5, hand: 'right' },
     ]);
+    expect(parseMelody('Fis4 B3 Es4 H3').map((n) => n.alt)).toEqual([1, -1, -1, 0]);
   });
 
   it('alle Lieder liegen im Tonumfang ihrer Stufe, rechts wie links', () => {

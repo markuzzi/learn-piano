@@ -45,6 +45,7 @@ export function splitDuration(q: number): { dur: string; dots: number; q: number
 
 export interface SheetItem {
   midi: number | null; // null = Pause
+  alt?: number; // Schreibweise (+1 ♯, −1 ♭), falls bekannt
   dur: string; // VexFlow-Dauer ohne Punkt: w h q 8 16 32
   dots: number;
   startQ: number; // Beginn im Takt (Viertel)
@@ -79,7 +80,7 @@ export function buildMeasures(notes: SongNote[], song: { beatsPerBar: number; me
       let e = (x.n.start + x.n.dur) * m.beatQ;
       const next = line[k + 1];
       if (next) e = Math.min(e, next.n.start * m.beatQ);
-      return { s, e, midi: x.n.midi, index: x.index };
+      return { s, e, midi: x.n.midi, alt: x.n.alt, index: x.index };
     });
     let si = 0;
     for (let b = 0; b < bars; b++) {
@@ -106,7 +107,7 @@ export function buildMeasures(notes: SongNote[], song: { beatsPerBar: number; me
         const parts = splitDuration(e - s);
         parts.forEach((p, k) => {
           const last = k === parts.length - 1;
-          items.push({ midi: sp.midi, dur: p.dur, dots: p.dots, startQ: t - b0, index: sp.index, tieNext: !last || sp.e > b1 + EPS });
+          items.push({ midi: sp.midi, alt: sp.alt, dur: p.dur, dots: p.dots, startQ: t - b0, index: sp.index, tieNext: !last || sp.e > b1 + EPS });
           t += p.q;
         });
         t = e;

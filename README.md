@@ -39,6 +39,8 @@ Bildschirmklaviatur antippen.
    „Nicht eindeutig“ zählt nicht. Gesamtzahl und bester Tag stehen unter ⚙︎, dort lässt sich die Statistik löschen.
    Klingt die zuletzt richtig gespielte Taste noch nach und wird bei der nächsten Aufgabe erneut erkannt, wird das
    nicht gewertet („… klingt noch nach“); die App wartet auf den nächsten Anschlag.
+   **Ton:** Mit Haken bei „Ton“ gibt es bei richtig einen kurzen hellen, bei falsch einen tiefen Ton (abschaltbar,
+   auch unter ⚙︎).
 7. Unten rechts die Testanzeige: Pegel (roter Strich = Schwelle), Hz, erkannte Note mit Cent-Abweichung.
    Abschaltbar unter ⚙︎.
 
@@ -59,11 +61,19 @@ abgezogen (⚙︎ → „Mikrofon-Verzögerung“, Standard 60 ms; erscheinen Mi
 | Alle meine Entchen, Morgen kommt der Weihnachtsmann | Oktave C–C |
 | Ode an die Freude (beide Hände) | Fünf-Finger-Lage C, beide Hände |
 
-**Klassik** (beide Hände, gemeinfrei; „vereinfacht“ = eigene einfache Fassung): Für Elise (Beethoven; Thema und erster Zwischenteil, Form A A B A),
-Menuett in G (Petzold), Präludium in C (Anfang, Bach), Kanon in D (Pachelbel), Passacaglia (nach Händel),
-Gymnopédie Nr. 1 (Anfang, Satie). Für Elise, Menuett, Präludium und Gymnopédie sind mit gemeinfreien
-Notensätzen (Mutopia-Projekt) verglichen, die Kinderlieder mit den Notenbeispielen der deutschen Wikipedia. Geschützte Werke (z. B. Einaudi, Tiersen, Yiruma, Zimmer, Senneville) sind
-bewusst nicht enthalten – sie lassen sich aus eigenen Noten privat als „Eigenes Lied“ eingeben.
+**Klassik** (beide Hände, gemeinfrei):
+
+- *Aus dem Mutopia-Projekt (mutopiaproject.org), Note für Note aus den dortigen MIDI-Dateien übernommen:*
+  Präludium in C (BWV 846, vollständig), Menuett in G (BWV Anh. 114, vollständig), Menuett in g-Moll (BWV Anh. 115),
+  Musette in D (BWV Anh. 126), Polonaise in g-Moll (BWV Anh. 119), Inventionen Nr. 4, 8, 13 und 14.
+  Erzeugt mit `python3 tools/convert.py <Ordner mit .mid/.ly> out.json` → `src/mutopia-songs.ts`. Je Hand ein Ton:
+  bei Akkorden (meist nur der Schlussakkord) rechts der höchste, links der tiefste Ton; Verzierungen und Vorschläge fehlen.
+  Nur als „Public Domain“ gekennzeichnete Vorlagen.
+- Für Elise (Beethoven; Thema und erster Zwischenteil, Form A A B A), mit der Mutopia-Ausgabe verglichen.
+- Eigene vereinfachte Fassungen: Kanon in D (Pachelbel), Passacaglia (nach Händel), Gymnopédie Nr. 1 (Anfang, Satie).
+
+Geschützte Werke (z. B. Einaudi, Tiersen, Yiruma, Zimmer, Senneville) sind bewusst nicht enthalten – sie lassen sich
+aus eigenen Noten privat als „Eigenes Lied“ eingeben.
 
 **♫ (Notenblatt)** schaltet von den fallenden Balken auf echte Noten um: Klaviersystem mit Violin- und
 Bassschlüssel, Taktangabe, Vorzeichen, Pausen und Balken. Der nächste Ton ist blau, gespielte Töne grün, verpasste rot,
@@ -88,6 +98,12 @@ einer App wie LocalSend aufs Tablet schicken, dort ⚙︎ → „Laden (Datei) �
 
 Weitere gemeinfreie Lieder: in `src/songs.ts` als Text eintragen, z. B. `C4 D4 E4:2 | P:1 ...` (Name mit Oktave, `:Schläge`,
 `P` = Pause, `|` = Taktstrich). Die Tests prüfen Tonumfang und Taktlängen.
+
+### Weitere Einstellungen (⚙︎)
+
+- **Bildschirm anlassen:** verhindert, dass der Bildschirm beim Üben ausgeht (Screen Wake Lock; steht dort
+  „nicht unterstützt“, die Bildschirm-Abschaltzeit in den Tablet-Einstellungen erhöhen).
+- **Volle Klaviatur A0–C8:** zeigt alle 88 Tasten (schmaler) statt C2–E6. Die Mikrofon-Erkennung ist davon unabhängig.
 
 ### Kalibrierung (⚙︎ → Kalibrieren …)
 

@@ -71,6 +71,32 @@ export class Synth {
     };
   }
 
+  /** kurze Rückmeldung: 'ok' = zwei helle aufsteigende Töne, 'bad' = tiefer, fallender Ton */
+  feedback(kind: 'ok' | 'bad') {
+    const ctx = this.ensure();
+    const t = ctx.currentTime + 0.01;
+    const tone = (type: OscillatorType, f0: number, f1: number, start: number, dur: number, vol: number) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(f0, start);
+      if (f1 !== f0) o.frequency.linearRampToValueAtTime(f1, start + dur);
+      g.gain.setValueAtTime(0, start);
+      g.gain.linearRampToValueAtTime(vol, start + 0.01);
+      g.gain.setTargetAtTime(0, start + dur * 0.6, dur * 0.2);
+      o.connect(g);
+      g.connect(ctx.destination);
+      o.start(start);
+      o.stop(start + dur + 0.2);
+    };
+    if (kind === 'ok') {
+      tone('sine', 1318.5, 1318.5, t, 0.09, 0.12); // E6
+      tone('sine', 1760, 1760, t + 0.09, 0.16, 0.12); // A6
+    } else {
+      tone('triangle', 196, 131, t, 0.22, 0.2); // gleitet abwärts: wird nicht als Klavierton erkannt
+    }
+  }
+
   /** alle klingenden und geplanten Töne sofort beenden */
   stopAll() {
     if (!this.ctx) return;
@@ -88,3 +114,6 @@ export class Synth {
     }
   }
 }
+
+/** gemeinsamer Klangerzeuger (ein AudioContext für die ganze App) */
+export const synth = new Synth();
