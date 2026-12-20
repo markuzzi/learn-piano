@@ -59,7 +59,8 @@ abgezogen (⚙︎ → „Mikrofon-Verzögerung“, Standard 60 ms; erscheinen Mi
 
 **Klassik** (beide Hände, gemeinfrei; „vereinfacht“ = eigene einfache Fassung): Für Elise (Beethoven; Thema und erster Zwischenteil, Form A A B A),
 Menuett in G (Petzold), Präludium in C (Anfang, Bach), Kanon in D (Pachelbel), Passacaglia (nach Händel),
-Gymnopédie Nr. 1 (Anfang, Satie). Geschützte Werke (z. B. Einaudi, Tiersen, Yiruma, Zimmer, Senneville) sind
+Gymnopédie Nr. 1 (Anfang, Satie). Für Elise, Menuett, Präludium und Gymnopédie sind mit gemeinfreien
+Notensätzen (Mutopia-Projekt) verglichen, die Kinderlieder mit den Notenbeispielen der deutschen Wikipedia. Geschützte Werke (z. B. Einaudi, Tiersen, Yiruma, Zimmer, Senneville) sind
 bewusst nicht enthalten – sie lassen sich aus eigenen Noten privat als „Eigenes Lied“ eingeben.
 
 **♫ (Notenblatt)** schaltet von den fallenden Balken auf echte Noten um: Klaviersystem mit Violin- und

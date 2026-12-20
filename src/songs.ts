@@ -161,22 +161,24 @@ const classic = (s: Song, info: string, meter?: string): Song => ({ ...s, classi
 
 export const CLASSICS: Song[] = [
   classic(
-    // 3/8-Takt, ein Schlag = Achtel. Form A A B A (Rondo-Thema mit Zwischenteil); Auftakt mit Pause aufgefüllt
+    // 3/8-Takt, ein Schlag = Achtel. Form A A B A (Rondo-Thema mit Zwischenteil); Auftakt mit Pause aufgefüllt.
+    // Verglichen mit der gemeinfreien Mutopia-Ausgabe (nach Breitkopf & Härtel 1888); im Zwischenteil wechseln
+    // sich die Hände in der hohen Lage ab (linke Hand bis E5).
     twoHandSong(
       'elise',
       'Für Elise',
       'wide',
       100,
       3,
-      `P:2 E5:0.5 Dis5:0.5 | ${ELISE_A_R} A4:1 P:1 E5:0.5 Dis5:0.5 |
+      `P:2 E5:0.5 Dis5:0.5 | ${ELISE_A_R} A4:2 E5:0.5 Dis5:0.5 |
        ${ELISE_A_R} A4:1 P:0.5 H4:0.5 C5:0.5 D5:0.5 |
        E5:1.5 G4:0.5 F5:0.5 E5:0.5 | D5:1.5 F4:0.5 E5:0.5 D5:0.5 | C5:1.5 E4:0.5 D5:0.5 C5:0.5 |
        H4:1 P:0.5 E4:0.5 E5:0.5 P:0.5 | P:0.5 E5:0.5 E6:0.5 P:1 Dis5:0.5 | E5:0.5 P:1 Dis5:0.5 E5:0.5 Dis5:0.5 |
        ${ELISE_A_R} A4:1 P:2`,
       `P:3 | ${ELISE_A_L} | ${ELISE_A_L} |
        C3:0.5 G3:0.5 C4:0.5 P:1.5 | G2:0.5 G3:0.5 H3:0.5 P:1.5 | A2:0.5 E3:0.5 A3:0.5 P:1.5 |
-       E2:0.5 E3:0.5 P:2 | P:3 | P:3 |
-       ${ELISE_A_L.replace(/A3:0\.5 P:1\.5$/, 'A3:2')}`,
+       E2:0.5 E3:0.5 E4:0.5 P:1 E4:0.5 | E5:0.5 P:1 Dis5:0.5 E5:0.5 P:0.5 | P:0.5 Dis5:0.5 E5:0.5 P:1.5 |
+       ${ELISE_A_L.replace(/A2:0\.5 E3:0\.5 A3:0\.5 P:1\.5$/, 'A2:1 P:2')}`,
     ),
     'Ludwig van Beethoven (1810), Rondo-Thema mit erstem Zwischenteil (ohne den Mittelteil in a-Moll)',
     '3/8',
@@ -263,11 +265,13 @@ export const CLASSICS: Song[] = [
       72,
       3,
       `P:3 | P:3 | P:3 | P:3 |
-       P:1 Fis5 A5 | G5 Fis5 Cis5 | H4 Cis5 D5 | A4:3 | Fis4:3 | Fis4:3 | Fis4:3 | Fis4:3`,
+       P:1 Fis5 A5 | G5 Fis5 Cis5 | H4 Cis5 D5 | A4:3 | Fis4:12 |
+       P:1 Fis5 A5 | G5 Fis5 Cis5 | H4 Cis5 D5 | A4:3`,
       `G2 H3:2 | D2 A3:2 | G2 H3:2 | D2 A3:2 |
-       G2 H3:2 | D2 A3:2 | G2 H3:2 | D2 A3:2 | G2 H3:2 | D2 A3:2 | G2 H3:2 | D2 A3:2`,
+       G2 H3:2 | D2 A3:2 | G2 H3:2 | D2 A3:2 | G2 H3:2 | D2 A3:2 | G2 H3:2 | D2 A3:2 |
+       G2 H3:2 | D2 A3:2 | G2 H3:2 | D2 A3:2`,
     ),
-    'Erik Satie (1888), Takte 1–12, Begleitung vereinfacht',
+    'Erik Satie (1888), Takte 1–16, Begleitung vereinfacht (ein Ton statt Akkord)',
   ),
 ];
 

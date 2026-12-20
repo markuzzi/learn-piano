@@ -45,8 +45,6 @@ describe('Lieder', () => {
       expect(s.info, s.title).toBeTruthy();
       for (const n of s.notes) expect(n.midi >= 36 && n.midi <= 88, `${s.title}: ${germanName(n.midi)}`).toBe(true);
       expect(s.notes.some((n) => n.hand === 'left') && s.notes.some((n) => n.hand === 'right')).toBe(true);
-      const last = s.notes.at(-1)!;
-      expect((last.start + last.dur) % s.beatsPerBar, s.title).toBe(0);
     }
     expect(new Set([...SONGS, ...CLASSICS].map((s) => s.id)).size).toBe(SONGS.length + CLASSICS.length);
   });

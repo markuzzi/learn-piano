@@ -1,12 +1,13 @@
 // Notenblatt-Ansicht im Liedmodus: Klaviersystem (Violin- und Bassschlüssel) mit VexFlow.
 // Aktuelle Töne werden farbig hervorgehoben, gespielte grün, verpasste rot; ein Balken zeigt die Position.
-import { Accidental, Beam, Dot, Formatter, Renderer, Stave, StaveConnector, StaveNote, StaveTie, Voice, type StemmableNote } from 'vexflow/bravura';
+import { Accidental, Beam, Dot, Formatter, GhostNote, Renderer, Stave, StaveConnector, StaveNote, StaveTie, Voice, type StemmableNote } from 'vexflow/bravura';
 import { buildMeasures, meterOf, type SheetItem, type SheetMeasure } from '../notation';
 import { octave, pitchClass } from '../notes';
 import type { Hand, PlayNote, Song } from '../songs';
 
 const SCALE = 1.2; // Darstellungsgröße (VexFlow zeichnet 10 px Linienabstand)
 const SYS_H = 200; // Höhe eines Systems (logische Pixel)
+const HIGH_LEFT = 65; // linke Hand ab F4 im oberen System
 const LEFT = 24; // Platz für die Klammer
 const BASS_DY = 85; // Abstand Violin- zu Bass-System
 
@@ -65,7 +66,16 @@ export class SheetView {
 
     const meter = meterOf(song);
     const timeSig = `${meter.num}/${meter.den}`;
-    const measures = buildMeasures(notes, song);
+    // Hohe Töne der linken Hand (ab F4), die in eine Pause der rechten fallen, stehen im oberen System –
+    // so liest sich das Abwechseln der Hände (z. B. Für Elise) als durchgehende Linie. Die Farbe bleibt je Ton.
+    const staffNotes = notes.map((n) =>
+      n.hand === 'left' &&
+      n.midi >= HIGH_LEFT &&
+      !notes.some((r) => r.hand === 'right' && r.start < n.start + n.dur - 1e-6 && n.start < r.start + r.dur - 1e-6)
+        ? { ...n, hand: 'right' as Hand }
+        : n,
+    );
+    const measures = buildMeasures(staffNotes, song);
     const flats = !!song.flats;
     const W = width / SCALE;
 
@@ -122,29 +132,45 @@ export class SheetView {
         }
         new StaveConnector(treble, bass).setType('singleRight').setContext(ctx).draw();
 
-        const mk = (hand: Hand) => {
-          const clef = hand === 'right' ? 'treble' : 'bass';
+        // Töne der linken Hand ab F4 stehen (wie im Klaviersatz üblich) im oberen System, Hals nach unten
+        const isHigh = (it: SheetItem) => it.midi !== null && it.midi >= HIGH_LEFT;
+        const mk = (hand: Hand, part: 'main' | 'high' = 'main') => {
+          const clef = hand === 'right' || part === 'high' ? 'treble' : 'bass';
           const acc = new Map<string, number>(); // Vorzeichen gelten bis zum Taktende
-          const vexNotes: StaveNote[] = [];
+          const vexNotes: (StaveNote | GhostNote)[] = [];
           const idx: number[] = [];
+          const tieKey = hand;
           for (const it of m.hands[hand]) {
-            const n = this.makeNote(it, clef, flats, acc, pendingTie[hand] !== null);
-            vexNotes.push(n);
-            idx.push(it.index);
-            if (pendingTie[hand]) {
-              ties.push(new StaveTie({ firstNote: pendingTie[hand], lastNote: n, firstIndexes: [0], lastIndexes: [0] }));
-              pendingTie[hand] = null;
+            const high = hand === 'left' && isHigh(it);
+            if (part === 'high' && !high) {
+              vexNotes.push(new GhostNote({ duration: it.dur + 'd'.repeat(it.dots) }));
+              idx.push(-1);
+              continue;
             }
-            if (it.midi !== null && it.tieNext) pendingTie[hand] = n;
+            const shown: SheetItem = part === 'main' && high ? { ...it, midi: null, index: -1 } : it;
+            const n = this.makeNote(shown, clef, flats, acc, pendingTie[tieKey] !== null, part === 'high');
+            vexNotes.push(n);
+            idx.push(shown.index);
+            if (shown.midi === null) continue;
+            if (pendingTie[tieKey]) {
+              ties.push(new StaveTie({ firstNote: pendingTie[tieKey], lastNote: n, firstIndexes: [0], lastIndexes: [0] }));
+              pendingTie[tieKey] = null;
+            }
+            if (it.tieNext) pendingTie[tieKey] = n;
           }
           const voice = new Voice({ numBeats: meter.num, beatValue: meter.den }).setMode(Voice.Mode.SOFT).addTickables(vexNotes);
           return { voice, vexNotes, idx, items: m.hands[hand] };
         };
         const r = mk('right');
         const l = mk('left');
+        const lh = m.hands.left.some(isHigh) ? mk('left', 'high') : null;
         const fw = Math.max(20, treble.getNoteEndX() - nsx - 12);
-        new Formatter().joinVoices([r.voice]).joinVoices([l.voice]).format([r.voice, l.voice], fw);
-        const beamsOf = (notes: StaveNote[]) => {
+        new Formatter()
+          .joinVoices(lh ? [r.voice, lh.voice] : [r.voice])
+          .joinVoices([l.voice])
+          .format(lh ? [r.voice, lh.voice, l.voice] : [r.voice, l.voice], fw);
+        const beamsOf = (all: (StaveNote | GhostNote)[]) => {
+          const notes = all.filter((n): n is StaveNote => n instanceof StaveNote);
           try {
             return Beam.generateBeams(notes as StemmableNote[], { groups: Beam.getDefaultBeamGroups(timeSig) });
           } catch {
@@ -152,18 +178,19 @@ export class SheetView {
           }
         };
         const rb = beamsOf(r.vexNotes);
-        const lb = beamsOf(l.vexNotes);
+        const lb = [...beamsOf(l.vexNotes), ...(lh ? beamsOf(lh.vexNotes) : [])];
         r.voice.draw(ctx, treble);
+        lh?.voice.draw(ctx, treble);
         l.voice.draw(ctx, bass);
         [...rb, ...lb].forEach((b) => b.setContext(ctx).draw());
 
         const points: [number, number][] = [];
-        for (const v of [r, l]) {
+        for (const v of lh ? [r, l, lh] : [r, l]) {
           v.vexNotes.forEach((n, k) => {
             const it = v.items[k];
             points.push([m.startBeat + it.startQ / meter.beatQ, n.getAbsoluteX()]);
             const i = v.idx[k];
-            if (i < 0) return;
+            if (i < 0 || !(n instanceof StaveNote)) return;
             const svg = n.getSVGElement();
             if (!svg) return;
             const list = this.noteEls.get(i) ?? [];
@@ -193,9 +220,9 @@ export class SheetView {
     this.host.style.height = '';
   }
 
-  private makeNote(it: SheetItem, clef: string, flats: boolean, acc: Map<string, number>, tiedIn: boolean): StaveNote {
+  private makeNote(it: SheetItem, clef: string, flats: boolean, acc: Map<string, number>, tiedIn: boolean, stemDown = false): StaveNote {
     if (it.midi === null) {
-      const n = new StaveNote({ keys: [clef === 'treble' ? 'b/4' : 'd/3'], duration: it.dur + 'r', clef });
+      const n = new StaveNote({ keys: [clef === 'treble' ? 'b/4' : 'd/3'], duration: it.dur + 'd'.repeat(it.dots) + 'r', clef });
       if (it.dots) Dot.buildAndAttach([n], { all: true });
       return n;
     }
@@ -203,7 +230,7 @@ export class SheetView {
     const letter = (flats ? FLAT : SHARP)[pc];
     const alter = (flats ? FLAT_ACC : SHARP_ACC)[pc];
     const oct = octave(it.midi);
-    const n = new StaveNote({ keys: [`${letter}/${oct}`], duration: it.dur, clef, autoStem: true });
+    const n = new StaveNote({ keys: [`${letter}/${oct}`], duration: it.dur + 'd'.repeat(it.dots), clef, autoStem: !stemDown, ...(stemDown ? { stemDirection: -1 } : {}) });
     const k = `${letter}${oct}`;
     const cur = acc.get(k) ?? 0;
     if (alter !== cur && !tiedIn) n.addModifier(new Accidental(alter === 1 ? '#' : alter === -1 ? 'b' : 'n'), 0);

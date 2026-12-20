@@ -1,5 +1,5 @@
 // Notensystem mit einer Note, gerendert als SVG mit VexFlow (Bravura-Schrift, lokal gebündelt).
-import { Annotation, Formatter, Renderer, Stave, StaveNote, Voice } from 'vexflow/bravura';
+import { Formatter, Renderer, Stave, StaveNote, Voice } from 'vexflow/bravura';
 import { type Clef, vexKey } from '../notes';
 
 const W = 200;
@@ -24,15 +24,21 @@ export function renderNote(el: HTMLElement, clef: Clef, midi: number, label?: st
   stave.addClef(clef);
   stave.setContext(ctx).draw();
   const note = new StaveNote({ keys: [vexKey(midi)], duration: 'w', clef, alignCenter: true });
-  if (label) {
-    const a = new Annotation(label).setVerticalJustification(Annotation.VerticalJustify.BOTTOM);
-    a.setFont('Academico', 15, 'bold');
-    note.addModifier(a, 0);
-  }
   const voice = new Voice({ numBeats: 4, beatValue: 4 }).addTickables([note]);
   new Formatter().joinVoices([voice]).format([voice], W - 90);
   voice.draw(ctx, stave);
   const svg = el.querySelector('svg')!;
+  if (label) {
+    // Name als eigener Text unter dem System: verschiebt die Note nicht (anders als eine VexFlow-Beschriftung)
+    const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    t.textContent = label;
+    t.setAttribute('x', String((note.getNoteHeadBeginX() + note.getNoteHeadEndX()) / 2));
+    t.setAttribute('y', String(H - 8));
+    t.setAttribute('text-anchor', 'middle');
+    t.setAttribute('stroke', 'none');
+    t.setAttribute('style', 'font: bold 15px system-ui, sans-serif');
+    svg.appendChild(t);
+  }
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   svg.removeAttribute('width');
   svg.removeAttribute('height');
