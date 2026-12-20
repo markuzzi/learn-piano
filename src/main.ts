@@ -41,7 +41,7 @@ import { isZip, mxlToXml } from './unzip';
 import { initInstall } from './ui/install';
 import { PATHS, nextStep, stepState, type PathStep } from './path';
 import { midiToSong, parseMidi } from './midi-import';
-import { setKeepAwake, wakeLockSupported } from './ui/wakelock';
+import { noteActivity, setKeepAwake, wakeLockSupported } from './ui/wakelock';
 import { decodeDef, exportOwn, importOwn, loadOwn, upsertOwn, validateDef } from './own-songs';
 import { applyTheme, effectiveTheme, onSystemThemeChange } from './ui/theme';
 import { fullscreenSupported, isFullscreen, onFullscreenChange, toggleFullscreen } from './ui/fullscreen';
@@ -471,6 +471,7 @@ let lastDbg = 0;
 let collecting = false;
 function onFrame(f: Frame) {
   if (wizard.active) wizard.onFrame(f);
+  if (f.rms >= tracker.opts.threshold) noteActivity(); // ein Ton am Mikrofon hält den Bildschirm an
   for (const e of tracker.push(f)) onTrackerEvent(e);
   if (!settings.showDebug || f.t - lastDbg < 80) return;
   lastDbg = f.t;

@@ -90,7 +90,7 @@ Nicht simulierbar: echtes Tablet-Mikrofon, Silk, Raumakustik, echtes Klavier.
 12f. **Zweihändig mit Mikrofon:** Werden gleichzeitige Töne beider Hände als ein Treffer gezählt?
 12g. **Notenblatt auf dem Tablet:** Noten groß genug? Läuft der Positionsbalken flüssig, blättert es rechtzeitig?
 12h. **Rückmelde-Ton mit Mikrofon:** Löst der eigene Ton der App eine falsche Wertung aus? (Soll nicht; 0,5 s Pause.)
-12i. **Bildschirm anlassen:** Bleibt der Bildschirm in Silk an? Steht unter ⚙︎ „nicht unterstützt“?
+12i. **Bildschirm anlassen:** Bleibt der Bildschirm in Silk beim Spielen an und geht etwa 2 Minuten nach dem letzten Ton (plus Abschaltzeit des Tablets) aus? Steht unter ⚙︎ „nicht unterstützt“?
 12j. **Gehörtraining mit Mikrofon:** Wird der vorgespielte Ton der App fälschlich als Antwort gewertet? (Soll nicht; 1,5 s Pause.)
 12k. **Begleitung mit Mikrofon:** Erzeugt die mitspielende Hand aus dem Lautsprecher „Daneben“-Meldungen? Mit Kopfhörer besser?
 12l. **Tempo-Challenge:** Kommt die nächste Note schnell genug, zählt der Rekord?

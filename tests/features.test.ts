@@ -209,3 +209,13 @@ describe('MusicXML', () => {
     expect(() => musicXmlToSong('<score-partwise><part><measure/></part></score-partwise>', 'x')).toThrow(/keine Noten/);
   });
 });
+
+import { IDLE_MS, shouldHold } from '../src/ui/wakelock';
+describe('Bildschirm anlassen', () => {
+  it('nur bei kürzlicher Aktivität', () => {
+    expect(shouldHold(true, 1000, 1000 + IDLE_MS - 1)).toBe(true);
+    expect(shouldHold(true, 1000, 1000 + IDLE_MS)).toBe(false);
+    expect(shouldHold(false, 1000, 2000)).toBe(false);
+    expect(shouldHold(true, 0, 2000)).toBe(false);
+  });
+});

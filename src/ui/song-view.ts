@@ -27,6 +27,7 @@ import { defToSong, deleteOwn, loadOwn, upsertOwn, validateDef, type OwnSongDef 
 import type { Keyboard } from './keyboard';
 import { synth } from '../audio/synth';
 import { SheetView } from './sheet';
+import { noteActivity } from './wakelock';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const BEST_KEY = 'learn-piano.songs.v1';
@@ -512,7 +513,9 @@ export class SongView {
     if (!this.playing || !this.session) return;
     const dt = Math.min(0.1, (now - this.last) / 1000); // nach Hänger nicht springen
     this.last = now;
+    const before = this.session.pos;
     this.session.advance(dt, this.bpm);
+    if (this.session.pos !== before) noteActivity(); // laufendes Lied hält den Bildschirm an (nicht, wenn es auf einen Ton wartet)
     this.clock = { t: now, pos: this.session.pos };
     if (this.demo) {
       this.demoStep();

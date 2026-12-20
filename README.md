@@ -166,8 +166,10 @@ Weitere gemeinfreie Lieder: in `src/songs.ts` als Text eintragen, z. B. `C4 D4 E
 
 ### Weitere Einstellungen (⚙︎)
 
-- **Bildschirm anlassen:** verhindert, dass der Bildschirm beim Üben ausgeht (Screen Wake Lock; steht dort
-  „nicht unterstützt“, die Bildschirm-Abschaltzeit in den Tablet-Einstellungen erhöhen).
+- **Bildschirm beim Üben anlassen:** hält den Bildschirm an, solange geübt wird – also solange in den letzten
+  zwei Minuten ein Ton am Mikrofon ankam, getippt wurde oder ein Lied lief. Danach geht er wie gewohnt aus, damit ein
+  vergessenes Tablet nicht leerläuft (Screen Wake Lock; steht dort „nicht unterstützt“, die Bildschirm-Abschaltzeit
+  in den Tablet-Einstellungen erhöhen).
 - **Volle Klaviatur A0–C8:** zeigt alle 88 Tasten (schmaler) statt C2–E6. Die Mikrofon-Erkennung ist davon unabhängig.
 
 ### Kalibrierung (⚙︎ → Kalibrieren …)
