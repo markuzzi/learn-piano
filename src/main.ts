@@ -473,7 +473,7 @@ function onFrame(f: Frame) {
   if (wizard.active) wizard.onFrame(f);
   if (f.rms >= tracker.opts.threshold) noteActivity(); // ein Ton am Mikrofon hält den Bildschirm an
   for (const e of tracker.push(f)) onTrackerEvent(e);
-  if (!settings.showDebug || f.t - lastDbg < 80) return;
+  if (!settings.showMeter || f.t - lastDbg < 80) return;
   lastDbg = f.t;
   $('meterFill').style.width = `${dbPct(f.rms)}%`;
   $('meterFill').classList.toggle('above', f.rms >= tracker.opts.threshold);
@@ -520,12 +520,12 @@ function renderSettings() {
   $('setA4').textContent = `${settings.a4.toFixed(1)} Hz${settings.calibratedAt ? '' : ' (Standard)'}`;
   $('setTh').textContent = `${(20 * Math.log10(settings.threshold)).toFixed(0)} dBFS${settings.calibratedAt ? '' : ' (Standard)'}`;
   $('setDate').textContent = settings.calibratedAt ? new Date(settings.calibratedAt).toLocaleString('de-DE') : 'nein';
-  $<HTMLInputElement>('setDebug').checked = settings.showDebug;
+  $<HTMLInputElement>('setDebug').checked = settings.showMeter;
   $<HTMLSelectElement>('setTheme').value = settings.theme;
   $('setTotal').textContent = String(stats.total);
   $<HTMLInputElement>('setLatency').value = String(settings.micLatencyMs);
   $('setBestDay').textContent = String(bestDay(stats));
-  $('debug').hidden = !settings.showDebug;
+  $('debug').hidden = !settings.showMeter;
 }
 $('settingsBtn').onclick = () => {
   renderSettings();
@@ -535,7 +535,7 @@ $('setClose').onclick = () => dlg.close();
 declare const __APP_VERSION__: string;
 $('appVersion').textContent = __APP_VERSION__;
 $<HTMLInputElement>('setDebug').onchange = (e) => {
-  settings.showDebug = (e.target as HTMLInputElement).checked;
+  settings.showMeter = (e.target as HTMLInputElement).checked;
   saveSettings(settings);
   renderSettings();
 };

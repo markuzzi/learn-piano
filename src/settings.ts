@@ -11,7 +11,7 @@ export interface Settings {
   calibratedAt: string | null;
   mode: Mode;
   level: Level;
-  showDebug: boolean;
+  showMeter: boolean; // Pegel-, Hz- und Notenanzeige unter der Rückmeldung (standardmäßig aus)
   theme: ThemePref;
   showNames: boolean; // Notenname unter der Note (Lernhilfe)
   view: 'read' | 'songs';
@@ -32,7 +32,7 @@ export const DEFAULTS: Settings = {
   calibratedAt: null,
   mode: 'treble',
   level: 'five',
-  showDebug: true,
+  showMeter: false,
   theme: 'auto',
   showNames: true,
   view: 'read',

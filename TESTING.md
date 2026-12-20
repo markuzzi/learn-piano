@@ -63,7 +63,7 @@
 
 Nicht simulierbar: echtes Tablet-Mikrofon, Silk, Raumakustik, echtes Klavier.
 
-1. Seite in Silk öffnen, „Mikrofon starten“, Berechtigung erteilen. Testanzeige reagiert auf Klatschen?
+1. Seite in Silk öffnen, „Mikrofon starten“, Berechtigung erteilen. Pegel- und Hz-Anzeige (unter ⚙︎ einschaltbar, standardmäßig aus) reagiert auf Klatschen?
 2. Kalibrierung komplett durchlaufen; angezeigte A4-Frequenz plausibel (meist 435–443 Hz)?
 3. **Richtige Taste** → „Richtig“.
 4. **Dieselbe Note eine Oktave höher** → „Richtiger Ton, falsche Oktave“, erkannt z. B. C5.

@@ -41,7 +41,7 @@ Bildschirmklaviatur antippen.
    nicht gewertet („… klingt noch nach“); die App wartet auf den nächsten Anschlag.
    **Ton:** Mit Haken bei „Ton“ gibt es bei richtig einen kurzen hellen, bei falsch einen tiefen Ton (abschaltbar,
    auch unter ⚙︎).
-7. Unten rechts die Testanzeige: Pegel (roter Strich = Schwelle), Hz, erkannte Note mit Cent-Abweichung.
+7. Unten rechts die Pegel- und Hz-Anzeige (unter ⚙︎ einschaltbar, standardmäßig aus): Pegel (roter Strich = Schwelle), Hz, erkannte Note mit Cent-Abweichung.
    Abschaltbar unter ⚙︎.
 
 ### Übungsarten im Notenlesen (Auswahl in der Kopfzeile)

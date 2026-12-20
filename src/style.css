@@ -36,9 +36,9 @@
   color-scheme: dark;
   --bg: #0f141b;
   --card: #18202b;
-  --ink: #e5e7eb;
-  --muted: #9ca3af;
-  --accent: #3b82f6;
+  --ink: #b6bec9; /* gedimmt: blendet im Dunkeln weniger */
+  --muted: #7d8794;
+  --accent: #2f6fd6;
   --ok: #4ade80;
   --okbg: #14532d;
   --warn: #fbbf24;
@@ -51,17 +51,31 @@
   --soft: #243041;
   --meter: #64748b;
   --lh: #a855f7;
-  --kwhite: #d9dde3; /* gedämpftes Weiß blendet weniger */
+  --kwhite: #8d96a3; /* deutlich gedämpft: die Klaviatur ist die größte helle Fläche */
   --kblack: #0b0f14;
   --kstroke: #0b0f14;
-  --klabel: #475569;
+  --klabel: #2b3646;
   --bar: #0b1017;
   --barbtn: #1e293b;
   --barborder: #334155;
   --shadow: 0 1px 3px rgb(0 0 0 / 0.5);
 }
 /* VexFlow zeichnet schwarz: im dunklen Thema invertieren (Hintergrund ist transparent) */
-:root[data-theme='dark'] .staff svg { filter: invert(0.9); }
+:root[data-theme='dark'] .staff svg { filter: invert(0.72); }
+/* Dunkles Thema: alles Weiße dimmen (aktive Menüpunkte, Knopfschrift, Tastenfarben) */
+:root[data-theme='dark'] .bar { color: #b6bec9; }
+:root[data-theme='dark'] .bar button:not(.primary), :root[data-theme='dark'] .bar select { color: #b6bec9; }
+:root[data-theme='dark'] .bar .modes button[aria-selected='true'],
+:root[data-theme='dark'] .bar .modes button[aria-checked='true'] { background: #8d96a3; color: #0b1017; border-color: #8d96a3; }
+:root[data-theme='dark'] button.primary,
+:root[data-theme='dark'] .song-bar button[aria-pressed='true'],
+:root[data-theme='dark'] .bar .goal.reached { color: #dbe1e8; }
+:root[data-theme='dark'] .bar .goal.reached { background: #1f7a45; border-color: #1f7a45; }
+:root[data-theme='dark'] .keyboard .key.pressed { fill: #6f8fbf; }
+:root[data-theme='dark'] .keyboard .key.target { fill: #3b76d6; }
+:root[data-theme='dark'] .keyboard .key.correct { fill: #2f9e5b; }
+:root[data-theme='dark'] .keyboard .key.wrong { fill: #c95252; }
+:root[data-theme='dark'] .song-overlay .stars, :root[data-theme='dark'] table.prog .stars { color: #c98a1a; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; }
