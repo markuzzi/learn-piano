@@ -161,6 +161,11 @@ export class SongView {
     };
     this.initLoop();
     window.addEventListener('resize', () => this.active && this.draw());
+    // Tipp auf die Notiz blendet sie aus, damit die Noten darunter frei sind
+    this.overlay.onclick = (e) => {
+      if (!(e.target as HTMLElement).closest('button')) this.overlay.hidden = true;
+    };
+    this.overlay.title = 'Tippen blendet die Notiz aus';
     this.initOwnForm();
     this.select();
   }

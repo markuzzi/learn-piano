@@ -315,3 +315,5 @@ ol.path li button { min-height: 0; min-width: 0; height: 1.5em; padding: 0 0.5em
 
 .song-bar #songSel { max-width: 225px; }
 .song-bar #handSel { max-width: 160px; }
+
+.song-overlay { cursor: pointer; }
