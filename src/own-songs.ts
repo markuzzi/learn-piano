@@ -74,3 +74,48 @@ export function decodeDef(s: string): Omit<OwnSongDef, 'id'> {
   const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
   return JSON.parse(new TextDecoder().decode(bytes));
 }
+
+// ---- Datei: alle eigenen Lieder sichern und auf einem anderen Gerät laden (z. B. per Bluetooth übertragen) ----
+
+export function exportOwn(list: OwnSongDef[] = loadOwn()): string {
+  const songs = list.map(({ id: _id, ...d }) => d);
+  return JSON.stringify({ app: 'learn-piano', version: 1, songs }, null, 1);
+}
+
+/**
+ * Lieder aus Dateitext übernehmen: JSON (aus „Sichern“, oder Liste) oder Text mit #lied=…-Links.
+ * Gleichnamige Lieder werden ersetzt. Liefert Titel der übernommenen Lieder und Fehlermeldungen.
+ */
+export function importOwn(text: string): { added: OwnSongDef[]; errors: string[] } {
+  const added: OwnSongDef[] = [];
+  const errors: string[] = [];
+  let defs: unknown[] = [];
+  const trimmed = text.trim();
+  if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+    try {
+      const j = JSON.parse(trimmed);
+      defs = Array.isArray(j) ? j : Array.isArray(j?.songs) ? j.songs : [j];
+    } catch {
+      errors.push('Datei ist kein gültiges JSON.');
+    }
+  } else {
+    for (const m of trimmed.matchAll(/lied=([A-Za-z0-9_-]+)/g)) {
+      try {
+        defs.push(decodeDef(m[1]));
+      } catch {
+        errors.push('Ein Link ist beschädigt.');
+      }
+    }
+  }
+  for (const d of defs as OwnSongDef[]) {
+    const err = d && typeof d === 'object' ? validateDef({ ...d, id: 'neu' }) : 'Ungültiger Eintrag.';
+    if (err) {
+      errors.push(`${(d as OwnSongDef)?.title ?? '?'}: ${err}`);
+      continue;
+    }
+    const { id: _id, ...rest } = d;
+    added.push(upsertOwn(rest));
+  }
+  if (!defs.length && !errors.length) errors.push('Keine Lieder in der Datei gefunden.');
+  return { added, errors };
+}

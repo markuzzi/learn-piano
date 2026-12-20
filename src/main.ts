@@ -20,7 +20,7 @@ import { Keyboard } from './ui/keyboard';
 import { fontsReady, renderNote } from './ui/staff';
 import { CalibrationWizard } from './ui/calibration-wizard';
 import { SongView } from './ui/song-view';
-import { decodeDef, upsertOwn, validateDef } from './own-songs';
+import { decodeDef, exportOwn, importOwn, loadOwn, upsertOwn, validateDef } from './own-songs';
 import { applyTheme, effectiveTheme, onSystemThemeChange } from './ui/theme';
 import { fullscreenSupported, isFullscreen, onFullscreenChange, toggleFullscreen } from './ui/fullscreen';
 import type { ThemePref } from './settings';
@@ -295,6 +295,33 @@ $<HTMLInputElement>('setLatency').onchange = (e) => {
   const v = Number((e.target as HTMLInputElement).value);
   settings.micLatencyMs = Math.max(0, Math.min(400, Number.isFinite(v) ? v : 60));
   saveSettings(settings);
+};
+$('ownExport').onclick = () => {
+  const list = loadOwn();
+  if (!list.length) {
+    $('ownIoMsg').textContent = 'Noch keine eigenen Lieder auf diesem Gerät.';
+    return;
+  }
+  const url = URL.createObjectURL(new Blob([exportOwn(list)], { type: 'application/json' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `klavier-lieder-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  $('ownIoMsg').textContent = `${list.length} Lied(er) gesichert – die Datei liegt unter „Downloads“.`;
+};
+$('ownImport').onclick = () => $<HTMLInputElement>('ownFile').click();
+$<HTMLInputElement>('ownFile').onchange = async (ev) => {
+  const input = ev.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = '';
+  if (!file) return;
+  const { added, errors } = importOwn(await file.text());
+  $('ownIoMsg').textContent =
+    (added.length ? `Geladen: ${added.map((d) => d.title).join(', ')}. ` : '') + (errors.length ? `Probleme: ${errors.join(' · ')}` : '');
+  if (added.length) songView.selectId(`own:${added[0].id}`);
 };
 $('statsReset').onclick = () => {
   if (!confirm('Alle Rekorde und Zähler löschen?')) return;

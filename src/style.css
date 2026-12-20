@@ -217,8 +217,8 @@ dialog { max-height: 92vh; overflow: auto; }
 .tempo { display: flex; align-items: center; gap: 0.4rem; color: var(--muted); }
 .tempo span { min-width: 2.2em; font-variant-numeric: tabular-nums; color: var(--ink); }
 .song-status { flex: 1; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
-#songSel { max-width: 290px; }
-.song-bar .tempo input { width: 110px; }
+#songSel { max-width: 250px; }
+.song-bar .tempo input { width: 90px; }
 .song-stage { position: relative; flex: 1; min-height: 200px; background: var(--card); border-radius: var(--radius) var(--radius) 0 0; overflow: hidden; }
 #songCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .song-overlay {

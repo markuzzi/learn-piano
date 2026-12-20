@@ -41,6 +41,11 @@
   nur rechte Hand (32 Töne); Formular: Fehlermeldung bei falscher Note, Speichern, Löschen.
 - Durchlaufmodus (Ode an die Freude, geplante Anschläge im Browser): genau, +150 ms, −250 ms, +250 ms, ausgelassen,
   falsche Taste → Perfekt/Gut/Früh/Spät/Verpasst/Daneben wie berechnet, Exaktheit 88 % ★★☆.
+- Klassik-Liste (6 Stücke, beide Hände), Für Elise im 3/8-Takt; „Anhören“ spielt mit Klang (Oszillatoren erzeugt),
+  Tasten leuchten, Bildschirmtasten werden dabei nicht gewertet, Stopp/Ende/„Start“ danach.
+- Eigene Lieder: Sichern als JSON-Download, Laden aus JSON und aus Textdatei mit `#lied=`-Link, nach Löschen des
+  Speichers wiederhergestellt.
+- Akkorde (gleichzeitige Töne beider Hände): ein erkannter Ton genügt, der zweite getippte Ton zählt nicht als Fehler.
 - Namenshilfe aus: Name erscheint erst nach dem richtigen Ton, keine Anleitungstexte.
 - Dunkles Thema: folgt dem System bei „Automatisch“, Umschalter und Auswahl wirken und bleiben nach Neuladen;
   Vollbild an/aus (Chromium).
@@ -71,5 +76,8 @@ Nicht simulierbar: echtes Tablet-Mikrofon, Silk, Raumakustik, echtes Klavier.
    gezählt? Kommt der Balken zuverlässig weiter, ohne dass ein Ton doppelt zählt?
 12c. **Durchlaufmodus mit Mikrofon:** Erscheinen sauber im Takt gespielte Töne als *Perfekt/Gut*? Wenn fast alles
    *Spät* ist: ⚙︎ → Mikrofon-Verzögerung erhöhen (z. B. 100–150 ms).
+12d. **Anhören auf dem Tablet:** Klingt der Klavierklang (Lautstärke des Tablets)? Läuft er synchron zu den Balken?
+12e. **Übertragung:** Datei per Bluetooth aufs Tablet geschickt und mit „Laden (Datei)“ geöffnet?
+12f. **Zweihändig mit Mikrofon:** Werden gleichzeitige Töne beider Hände als ein Treffer gezählt?
 13. Kommt oft „Nicht eindeutig“ bei sauber gespielten Tönen? Dann sind die Stabilitätskriterien für dein Klavier zu
    streng (`src/audio/tracker.ts`: 5 Fenster innerhalb ±15 Cent, Drift max. 50 Cent) – Rückmeldung genügt.

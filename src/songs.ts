@@ -23,6 +23,9 @@ export interface Song {
   twoHands: boolean;
   notes: SongNote[]; // nach Beginn sortiert
   own?: boolean; // eigenes Lied (nur lokal gespeichert)
+  classic?: boolean; // klassisches Stück (gemeinfrei), Tonumfang der ganzen Bildschirm-Klaviatur
+  info?: string; // Komponist, Quelle, Bearbeitung
+  meter?: string; // Taktangabe, falls nicht x/4 (z. B. 3/8)
 }
 
 const PC: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, H: 11 };
@@ -127,7 +130,141 @@ export const SONGS: Song[] = [
      G4 G4 F4 F4 | E4 E4 D4:2 | G4 G4 F4 F4 | E4 E4 D4:2 |
      C4 C4 G4 G4 | A4 A4 G4:2 | F4 F4 E4 E4 | D4 D4 C4:2`,
   ),
+  twoHandSong(
+    'ode2',
+    'Ode an die Freude (beide Hände)',
+    'five',
+    76,
+    4,
+    `E4 E4 F4 G4 | G4 F4 E4 D4 | C4 C4 D4 E4 | E4:1.5 D4:0.5 D4:2 |
+     E4 E4 F4 G4 | G4 F4 E4 D4 | C4 C4 D4 E4 | D4:1.5 C4:0.5 C4:2`,
+    `C3:4 | G3:4 | C3:4 | C3:2 G3:2 |
+     C3:4 | G3:4 | C3:4 | G3:2 C3:2`,
+  ),
 ];
+
+/** Klassische Stücke, alle gemeinfrei (Komponisten seit über 70 Jahren tot); vereinfachte Fassungen sind eigene. */
+const classic = (s: Song, info: string, meter?: string): Song => ({ ...s, classic: true, info, meter });
+
+export const CLASSICS: Song[] = [
+  classic(
+    // 3/8-Takt, ein Schlag = Achtel; Auftakt mit Pause aufgefüllt
+    twoHandSong(
+      'elise',
+      'Für Elise (Anfang)',
+      'wide',
+      100,
+      3,
+      `P:2 E5:0.5 Dis5:0.5 |
+       E5:0.5 Dis5:0.5 E5:0.5 H4:0.5 D5:0.5 C5:0.5 | A4:1 P:0.5 C4:0.5 E4:0.5 A4:0.5 |
+       H4:1 P:0.5 E4:0.5 Gis4:0.5 H4:0.5 | C5:1 P:0.5 E4:0.5 E5:0.5 Dis5:0.5 |
+       E5:0.5 Dis5:0.5 E5:0.5 H4:0.5 D5:0.5 C5:0.5 | A4:1 P:0.5 C4:0.5 E4:0.5 A4:0.5 |
+       H4:1 P:0.5 E4:0.5 C5:0.5 H4:0.5 | A4:3`,
+      `P:3 |
+       P:3 | A2:0.5 E3:0.5 A3:0.5 P:1.5 |
+       E2:0.5 E3:0.5 Gis3:0.5 P:1.5 | A2:0.5 E3:0.5 A3:0.5 P:1.5 |
+       P:3 | A2:0.5 E3:0.5 A3:0.5 P:1.5 |
+       E2:0.5 E3:0.5 Gis3:0.5 P:1.5 | A2:0.5 E3:0.5 A3:2`,
+    ),
+    'Ludwig van Beethoven (1810), Takte 1–8',
+    '3/8',
+  ),
+  classic(
+    twoHandSong(
+      'menuett',
+      'Menuett in G',
+      'wide',
+      84,
+      3,
+      `D5 G4:0.5 A4:0.5 H4:0.5 C5:0.5 | D5 G4 G4 | E5 C5:0.5 D5:0.5 E5:0.5 Fis5:0.5 | G5 G4 G4 |
+       C5 D5:0.5 C5:0.5 H4:0.5 A4:0.5 | H4 C5:0.5 H4:0.5 A4:0.5 G4:0.5 | Fis4 G4:0.5 A4:0.5 H4:0.5 G4:0.5 | A4:3 |
+       D5 G4:0.5 A4:0.5 H4:0.5 C5:0.5 | D5 G4 G4 | E5 C5:0.5 D5:0.5 E5:0.5 Fis5:0.5 | G5 G4 G4 |
+       C5 D5:0.5 C5:0.5 H4:0.5 A4:0.5 | H4 C5:0.5 H4:0.5 A4:0.5 G4:0.5 | A4 H4:0.5 A4:0.5 G4:0.5 Fis4:0.5 | G4:3`,
+      `G3:2 A3 | H3:3 | C4:3 | H3:3 |
+       A3:3 | G3:3 | D4 H3 G3 | D4 D3:0.5 C4:0.5 H3:0.5 A3:0.5 |
+       H3:2 A3 | G3 H3 G3 | C4:3 | H3 C4:0.5 H3:0.5 A3:0.5 G3:0.5 |
+       A3:2 Fis3 | G3:2 H3 | C4 D4 D3 | G3:2 G2`,
+    ),
+    'Christian Petzold (um 1725), aus dem Notenbüchlein für Anna Magdalena Bach',
+  ),
+  classic(
+    // Takte 1–4 mit gebrochenen Akkorden in Sechzehnteln, Schluss auf C-Dur; ein Schlag = Achtel (8 je Takt)
+    twoHandSong(
+      'praeludium',
+      'Präludium in C (Anfang)',
+      'wide',
+      90,
+      8,
+      `P:1 G3:0.5 C4:0.5 E4:0.5 G3:0.5 C4:0.5 E4:0.5 P:1 G3:0.5 C4:0.5 E4:0.5 G3:0.5 C4:0.5 E4:0.5 |
+       P:1 A3:0.5 D4:0.5 F4:0.5 A3:0.5 D4:0.5 F4:0.5 P:1 A3:0.5 D4:0.5 F4:0.5 A3:0.5 D4:0.5 F4:0.5 |
+       P:1 G3:0.5 D4:0.5 F4:0.5 G3:0.5 D4:0.5 F4:0.5 P:1 G3:0.5 D4:0.5 F4:0.5 G3:0.5 D4:0.5 F4:0.5 |
+       P:1 G3:0.5 C4:0.5 E4:0.5 G3:0.5 C4:0.5 E4:0.5 P:1 G3:0.5 C4:0.5 E4:0.5 G3:0.5 C4:0.5 E4:0.5 |
+       P:1 G3:0.5 C4:0.5 E4:6`,
+      `C3:0.5 E3:3.5 C3:0.5 E3:3.5 | C3:0.5 D3:3.5 C3:0.5 D3:3.5 |
+       H2:0.5 D3:3.5 H2:0.5 D3:3.5 | C3:0.5 E3:3.5 C3:0.5 E3:3.5 | C3:0.5 E3:7.5`,
+    ),
+    'Johann Sebastian Bach (1722), Wohltemperiertes Klavier I, Takte 1–4',
+    '4/4',
+  ),
+  classic(
+    // Bass-Folge D A h fis G D G A, zuerst Halbe in der Oberstimme, dann die bekannte Viertel-Melodie
+    twoHandSong(
+      'kanon',
+      'Kanon in D (vereinfacht)',
+      'wide',
+      66,
+      4,
+      `Fis5:2 E5:2 | D5:2 Cis5:2 | H4:2 A4:2 | H4:2 Cis5:2 |
+       D4 Fis4 A4 G4 | Fis4 D4 Fis4 E4 | D4 H3 D4 A4 | G4 H4 A4 G4 |
+       Fis5:2 E5:2 | D5:2 Cis5:2 | H4:2 A4:2 | H4:2 Cis5:2 | D5:4`,
+      `D3:2 A2:2 | H2:2 Fis2:2 | G2:2 D2:2 | G2:2 A2:2 |
+       D3:2 A2:2 | H2:2 Fis2:2 | G2:2 D2:2 | G2:2 A2:2 |
+       D3:2 A2:2 | H2:2 Fis2:2 | G2:2 D2:2 | G2:2 A2:2 | D3:4`,
+    ),
+    'Johann Pachelbel (um 1690), eigene vereinfachte Fassung',
+  ),
+  classic(
+    // Akkordfolge g c F B Es c D g: erst Viertel, dann gebrochene Akkorde in Achteln
+    twoHandSong(
+      'passacaglia',
+      'Passacaglia (vereinfacht)',
+      'wide',
+      72,
+      4,
+      `G4 B4 D5 B4 | G4 C5 Es5 C5 | A4 C5 F5 C5 | B4 D5 F5 D5 |
+       G4 B4 Es5 B4 | G4 C5 Es5 C5 | Fis4 A4 D5 A4 | G4 B4 D5:2 |
+       G4:0.5 B4:0.5 D5:0.5 B4:0.5 G4:0.5 B4:0.5 D5:0.5 B4:0.5 | G4:0.5 C5:0.5 Es5:0.5 C5:0.5 G4:0.5 C5:0.5 Es5:0.5 C5:0.5 |
+       A4:0.5 C5:0.5 F5:0.5 C5:0.5 A4:0.5 C5:0.5 F5:0.5 C5:0.5 | B4:0.5 D5:0.5 F5:0.5 D5:0.5 B4:0.5 D5:0.5 F5:0.5 D5:0.5 |
+       G4:0.5 B4:0.5 Es5:0.5 B4:0.5 G4:0.5 B4:0.5 Es5:0.5 B4:0.5 | G4:0.5 C5:0.5 Es5:0.5 C5:0.5 G4:0.5 C5:0.5 Es5:0.5 C5:0.5 |
+       Fis4:0.5 A4:0.5 D5:0.5 A4:0.5 Fis4:0.5 A4:0.5 D5:0.5 A4:0.5 | G4:0.5 B4:0.5 D5:0.5 B4:0.5 G4:2`,
+      `G3:4 | C3:4 | F3:4 | B2:4 | Es3:4 | C3:4 | D3:4 | G2:4 |
+       G2:2 D3:2 | C3:2 G3:2 | F2:2 C3:2 | B2:2 F3:2 | Es2:2 B2:2 | C3:2 G3:2 | D3:2 A3:2 | G2:4`,
+    ),
+    'Nach Georg Friedrich Händel (Suite g-Moll HWV 432, 1720), eigene vereinfachte Fassung',
+  ),
+  classic(
+    // linke Hand vereinfacht: Basston und ein Ton statt Akkord
+    twoHandSong(
+      'gymnopedie',
+      'Gymnopédie Nr. 1 (Anfang)',
+      'wide',
+      72,
+      3,
+      `P:3 | P:3 | P:3 | P:3 |
+       P:1 Fis5 A5 | G5 Fis5 Cis5 | H4 Cis5 D5 | A4:3 | Fis4:3 | Fis4:3 | Fis4:3 | Fis4:3`,
+      `G2 H3:2 | D2 A3:2 | G2 H3:2 | D2 A3:2 |
+       G2 H3:2 | D2 A3:2 | G2 H3:2 | D2 A3:2 | G2 H3:2 | D2 A3:2 | G2 H3:2 | D2 A3:2`,
+    ),
+    'Erik Satie (1888), Takte 1–12, Begleitung vereinfacht',
+  ),
+];
+
+/** Index des passenden Tons: genau gleich, bei Akkorden auch gleicher Tonname in anderer Oktave; sonst −1. */
+function chordMatch(midis: number[], midi: number, chord: boolean): number {
+  const exact = midis.indexOf(midi);
+  if (exact >= 0 || !chord) return exact;
+  return midis.findIndex((m) => m % 12 === midi % 12);
+}
 
 export interface PlayNote extends SongNote {
   required: boolean; // muss gespielt werden (sonst nur angezeigt)
@@ -168,6 +305,7 @@ export class SongSession {
   private steps: Step[] = [];
   private stepIndex = 0;
   private played = new Set<number>();
+  private covered = new Set<number>(); // Töne des letzten Akkords, die mit erledigt wurden
 
   constructor(
     notes: (SongNote & { required?: boolean })[],
@@ -229,16 +367,26 @@ export class SongSession {
   play(midi: number): PlayResult {
     const st = this.step;
     if (this.finished || !st) return 'ignored';
-    const hit = [...st.open].find((i) => this.notes[i].midi === midi);
-    if (hit === undefined) {
+    const hit = chordMatch([...st.open].map((i) => this.notes[i].midi), midi, st.open.size > 1);
+    if (hit < 0) {
+      // zweiter Ton eines eben (über einen Ton) erledigten Akkords: nicht als Fehler zählen
+      if (this.covered.has(midi)) {
+        this.covered.delete(midi);
+        return 'ignored';
+      }
       this.misses++;
       return 'miss';
     }
-    this.hits++;
-    st.open.delete(hit);
-    this.played.add(hit);
+    // Akkord (gleichzeitige Töne): ein erkannter Ton erledigt den ganzen Schritt – das Mikrofon erkennt keine Akkorde
+    this.covered = new Set();
+    const idx = [...st.open];
+    for (const i of idx) {
+      this.hits++;
+      this.played.add(i);
+      if (i !== idx[hit]) this.covered.add(this.notes[i].midi);
+    }
+    st.open.clear();
     this.pos = Math.max(this.pos, st.start); // früh gespielt: Position springt zum Ton
-    if (st.open.size) return 'hit';
     this.stepIndex++;
     if (this.stepIndex >= this.steps.length) {
       this.finished = true;
@@ -301,6 +449,8 @@ export class FlowSession {
   private required: number[];
   private end: number;
   private bpm = 80;
+  private group: number[][] = []; // je Pflichtton: alle gleichzeitig beginnenden Pflichttöne
+  private covered = new Set<number>(); // mit einem anderen Akkordton erledigt
 
   constructor(
     notes: (SongNote & { required?: boolean })[],
@@ -311,6 +461,9 @@ export class FlowSession {
     this.pos = -leadIn;
     this.required = this.notes.flatMap((n, i) => (n.required ? [i] : []));
     this.end = Math.max(0, ...this.notes.map((n) => n.start + n.dur));
+    for (const i of this.required) {
+      this.group[i] = this.required.filter((j) => Math.abs(this.notes[j].start - this.notes[i].start) < 1e-6);
+    }
     if (!this.required.length) this.finished = true;
   }
 
@@ -346,20 +499,33 @@ export class FlowSession {
     if (this.finished) return { result: 'ignored' };
     this.bpm = bpm;
     const win = this.beatsFromMs(this.timing.windowMs);
-    let best = -1;
-    for (const i of this.required) {
-      if (this.results.has(i) || this.notes[i].midi !== midi) continue;
-      const d = Math.abs(at - this.notes[i].start);
-      if (d <= win && (best < 0 || d < Math.abs(at - this.notes[best].start))) best = i;
-    }
+    const near = (i: number) => Math.abs(at - this.notes[i].start) <= win;
+    const pick = (ok: (i: number) => boolean) => {
+      let best = -1;
+      for (const i of this.required) {
+        if (this.results.has(i) || !near(i) || !ok(i)) continue;
+        if (best < 0 || Math.abs(at - this.notes[i].start) < Math.abs(at - this.notes[best].start)) best = i;
+      }
+      return best;
+    };
+    let best = pick((i) => this.notes[i].midi === midi);
+    // Akkord: gleicher Tonname in anderer Oktave genügt (bei mehreren Tönen erkennt das Mikrofon oft den tiefsten)
+    if (best < 0) best = pick((i) => this.group[i].length > 1 && this.notes[i].midi % 12 === midi % 12);
     if (best < 0) {
+      // zweiter Ton eines schon (über einen Ton) gewerteten Akkords: kein Fehler
+      if (this.required.some((i) => this.covered.has(i) && this.notes[i].midi === midi && near(i))) return { result: 'ignored' };
       this.wrong++;
       return { result: 'miss' };
     }
     const errMs = Math.round(this.msFromBeats(at - this.notes[best].start));
     const a = Math.abs(errMs);
     const grade: Grade = a <= this.timing.perfectMs ? 'perfect' : a <= this.timing.goodMs ? 'good' : errMs < 0 ? 'early' : 'late';
-    this.results.set(best, { grade, errMs });
+    // ein Ton erledigt alle gleichzeitigen Töne (keine Akkorderkennung)
+    for (const i of this.group[best]) {
+      if (this.results.has(i)) continue;
+      this.results.set(i, { grade, errMs });
+      if (i !== best) this.covered.add(i);
+    }
     return { result: 'hit', index: best, grade, errMs };
   }
 

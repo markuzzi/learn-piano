@@ -1,8 +1,9 @@
 // Liedmodus-Ansicht: fallende Balken über der Klaviatur (Canvas), Wartemodus.
 import { germanPitchName } from '../notes';
-import { FlowSession, GRADE_TEXT, SONGS, SongSession, notesForHand, type Grade, type HandChoice, type Song } from '../songs';
+import { CLASSICS, FlowSession, GRADE_TEXT, SONGS, SongSession, notesForHand, type Grade, type HandChoice, type Song } from '../songs';
 import { defToSong, deleteOwn, loadOwn, upsertOwn, validateDef, type OwnSongDef } from '../own-songs';
 import type { Keyboard } from './keyboard';
+import { Synth } from '../audio/synth';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const BEST_KEY = 'learn-piano.songs.v1';
@@ -46,6 +47,9 @@ export class SongView {
   private last = 0;
   private best = loadBest();
   private flashHit = 0;
+  private synth = new Synth();
+  private demo = false; // „Anhören“: Lied wird vorgespielt, nichts gewertet
+  private sounded = new Set<number>();
   active = false;
 
   constructor(private kbd: Keyboard) {
@@ -62,7 +66,12 @@ export class SongView {
       this.reset();
     };
     this.tempo.oninput = () => ($('tempoVal').textContent = this.tempo.value);
-    $('songStart').onclick = () => (this.playing ? this.pause() : this.start());
+    $('songStart').onclick = () => {
+      if (this.demo) this.reset(); // nach dem Anhören selbst spielen
+      if (this.playing) this.pause();
+      else this.start();
+    };
+    $('songListen').onclick = () => (this.demo && this.playing ? this.reset() : this.listen());
     $('songRestart').onclick = () => {
       this.reset();
       this.start();
@@ -121,19 +130,20 @@ export class SongView {
   }
 
   private allSongs(): Song[] {
-    return [...SONGS, ...loadOwn().map(defToSong)];
+    return [...SONGS, ...CLASSICS, ...loadOwn().map(defToSong)];
   }
 
   private fillSongs() {
     const lv = { five: 'Fünf-Finger-Lage', octave: 'Oktave', wide: 'Klangraum 2' } as const;
     const opt = (s: Song) => {
       const b = Math.max(...['right', 'left', 'both'].flatMap((h) => [this.best[`${s.id}/${h}`] ?? 0, this.best[`${s.id}/${h}/warten`] ?? 0]));
-      const tag = s.own ? (s.twoHands ? 'beide Hände' : 'eine Hand') : lv[s.level];
-      return `<option value="${s.id}">${esc(s.title)} (${tag})${b ? ' ' + starText(b) : ''}</option>`;
+      const tag = s.classic ? '' : s.own ? (s.twoHands ? 'beide Hände' : 'eine Hand') : s.twoHands ? `${lv[s.level]}, beide Hände` : lv[s.level];
+      return `<option value="${s.id}">${esc(s.title)}${tag ? ` (${tag})` : ''}${b ? ' ' + starText(b) : ''}</option>`;
     };
     const own = this.allSongs().filter((s) => s.own);
     this.songSel.innerHTML =
       `<optgroup label="Lieder">${SONGS.map(opt).join('')}</optgroup>` +
+      `<optgroup label="Klassik">${CLASSICS.map(opt).join('')}</optgroup>` +
       (own.length ? `<optgroup label="Eigene Lieder (nur auf diesem Gerät)">${own.map(opt).join('')}</optgroup>` : '');
     this.songSel.value = this.song.id;
     if (this.songSel.value !== this.song.id) this.songSel.value = SONGS[0].id;
@@ -174,6 +184,10 @@ export class SongView {
 
   reset() {
     this.pause();
+    this.demo = false;
+    this.sounded.clear();
+    this.synth.stopAll();
+    $('songListen').textContent = '▶ Anhören';
     this.clearTarget();
     const notes = notesForHand(this.song, this.hand);
     this.session = this.waitBox.checked ? new SongSession(notes) : new FlowSession(notes);
@@ -182,13 +196,15 @@ export class SongView {
     this.overlay.hidden = false;
     const b = this.best[`${this.song.id}/${this.hand}`];
     const handText = { right: 'Rechte Hand', left: 'Linke Hand', both: 'Beide Hände' }[this.hand];
-    this.overlay.innerHTML = `<b>${esc(this.song.title)}</b><span>${handText} · ${this.session.total} Töne · ${
-      this.song.beatsPerBar
-    }/4${b ? ` · Bestes: ${starText(b)}` : ''}</span><span class="small">${
+    this.overlay.innerHTML = `<b>${esc(this.song.title)}</b>${
+      this.song.info ? `<span class="small">${esc(this.song.info)}</span>` : ''
+    }<span>${handText} · ${this.session.total} Töne · ${this.song.meter ?? `${this.song.beatsPerBar}/4`}${
+      b ? ` · Bestes: ${starText(b)}` : ''
+    }</span><span class="small">${
       this.waitBox.checked
         ? 'Tippe „Start“ oder spiel den ersten Ton. Jeder Balken wartet an der Klaviatur, bis du die Taste spielst.'
         : 'Tippe „Start“. Das Lied läuft durch – spiel jeden Ton, wenn sein Balken die Klaviatur erreicht.'
-    }${
+    } „Anhören“ spielt es dir erst vor.${
       this.song.twoHands ? ' Blau = rechte Hand, lila = linke Hand.' : ''
     }</span>`;
     this.updateStatus();
@@ -206,7 +222,34 @@ export class SongView {
     this.clearTarget();
   }
 
+  /** Lied mit Klavierklang vorspielen; alle Töne beider Hände klingen, die Balken laufen mit. */
+  private listen() {
+    this.reset();
+    this.synth.ensure(); // AudioContext im Tipp-Ereignis anlegen (sonst stumm)
+    this.session = new FlowSession(notesForHand(this.song, this.hand), 2);
+    this.demo = true;
+    $('songListen').textContent = '■ Stopp';
+    this.updateStatus();
+    this.start();
+  }
+
+  /** Demo: Töne kurz vor ihrem Beginn auf der Audio-Uhr einplanen, Tasten aufleuchten lassen. */
+  private demoStep() {
+    const s = this.session!;
+    const spb = 60 / this.bpm;
+    const look = 0.12 / spb; // 120 ms im Voraus planen
+    s.notes.forEach((n, i) => {
+      if (this.sounded.has(i) || n.start > s.pos + look) return;
+      this.sounded.add(i);
+      const delay = Math.max(0, (n.start - s.pos) * spb);
+      if (n.start + n.dur >= s.pos) this.synth.note(n.midi, this.synth.now + delay, n.dur * spb * 0.95, n.required ? 1 : 0.6);
+      setTimeout(() => this.demo && this.kbd.flash(n.midi, 'played', Math.max(150, n.dur * spb * 900)), delay * 1000);
+      if (n.required && s instanceof FlowSession) s.results.set(i, { grade: 'perfect', errMs: 0 });
+    });
+  }
+
   private start() {
+    if (this.demo && this.session?.finished) return this.listen();
     if (!this.session || this.session.finished) this.reset();
     this.overlay.hidden = true;
     this.playing = true;
@@ -219,6 +262,7 @@ export class SongView {
 
   private pause() {
     this.playing = false;
+    if (this.demo) this.synth.stopAll();
     cancelAnimationFrame(this.raf);
     $('songStart').textContent = 'Start';
   }
@@ -229,6 +273,13 @@ export class SongView {
     this.last = now;
     this.session.advance(dt, this.bpm);
     this.clock = { t: now, pos: this.session.pos };
+    if (this.demo) {
+      this.demoStep();
+      this.draw();
+      if (this.session.finished) return this.finishDemo();
+      this.raf = requestAnimationFrame(this.loop);
+      return;
+    }
     if (this.session instanceof FlowSession) {
       for (const [i, r] of this.session.results) {
         if (r.grade === 'missed' && !this.announcedMissed.has(i)) {
@@ -276,7 +327,7 @@ export class SongView {
 
   /** Gespielter Ton (Mikrofon oder Bildschirmtaste); t = Anschlagzeit (performance.now()-Zeit). */
   onPlayed(midi: number, t: number = performance.now()) {
-    if (!this.session) return;
+    if (!this.session || this.demo) return; // beim Vorspielen nicht werten (Mikrofon hört den Lautsprecher)
     if (this.session instanceof FlowSession) {
       if (!this.playing) return; // im Durchlauf startet nur „Start“ das Lied
       const r = this.session.play(midi, this.posAt(t), this.bpm);
@@ -306,6 +357,16 @@ export class SongView {
     this.updateTarget();
     this.updateStatus();
     if (r === 'done') this.finish();
+  }
+
+  private finishDemo() {
+    this.pause();
+    this.demo = false;
+    $('songListen').textContent = '▶ Anhören';
+    this.overlay.hidden = false;
+    this.overlay.innerHTML = `<b>${esc(this.song.title)}</b><span>Angehört.</span><span class="small">„▶ Anhören“ spielt es noch einmal, „Neu“ startet dein eigenes Spiel.</span>`;
+    this.session = null;
+    this.draw();
   }
 
   private finish() {
@@ -357,6 +418,10 @@ export class SongView {
   private updateStatus() {
     const s = this.session;
     if (!s) return;
+    if (this.demo) {
+      this.status.textContent = 'Vorspielen …';
+      return;
+    }
     this.status.textContent =
       s instanceof FlowSession
         ? `Exaktheit ${s.scoreSoFar()} % · ${s.progress}/${s.total}`

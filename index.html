@@ -72,6 +72,7 @@
         <label class="tempo">Tempo <input type="range" id="tempo" min="30" max="140" step="5" /> <span id="tempoVal"></span></label>
         <label class="check small-check" title="Jeder Balken wartet, bis der Ton gespielt ist"><input type="checkbox" id="songWait" /> Warten</label>
         <span id="songStatus" class="song-status"></span>
+        <button id="songListen" title="Lied vorspielen">▶ Anhören</button>
         <button id="songStart" class="primary">Start</button>
         <button id="songRestart">Neu</button>
         <button id="ownNew" title="Eigenes Lied eingeben">＋ Eigenes</button>
@@ -110,6 +111,15 @@
         <button id="calReset">Zurücksetzen (440 Hz)</button>
         <button id="statsReset">Statistik löschen</button>
       </div>
+      <h3>Eigene Lieder übertragen</h3>
+      <p class="small">„Sichern“ speichert alle eigenen Lieder als Datei (Download). Die Datei z. B. per Bluetooth aufs
+        Tablet schicken und dort mit „Laden“ öffnen. Auch eine Textdatei mit <code>#lied=</code>-Links wird gelesen.</p>
+      <div class="row">
+        <button id="ownExport">Sichern (Datei)</button>
+        <button id="ownImport">Laden (Datei) …</button>
+        <input type="file" id="ownFile" accept=".json,.txt,application/json,text/plain" hidden />
+      </div>
+      <p class="small" id="ownIoMsg"></p>
       <p class="small">Alles wird nur auf diesem Gerät verarbeitet und gespeichert. Kein Audio verlässt das Tablet, nichts wird aufgezeichnet.</p>
       <div class="row end"><button id="setClose">Schließen</button></div>
     </dialog>

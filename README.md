@@ -55,6 +55,15 @@ abgezogen (⚙︎ → „Mikrofon-Verzögerung“, Standard 60 ms; erscheinen Mi
 |---|---|
 | Hänschen klein, Ode an die Freude, Jingle Bells (Refrain) | Fünf-Finger-Lage C |
 | Alle meine Entchen, Morgen kommt der Weihnachtsmann | Oktave C–C |
+| Ode an die Freude (beide Hände) | Fünf-Finger-Lage C, beide Hände |
+
+**Klassik** (beide Hände, gemeinfrei; „vereinfacht“ = eigene einfache Fassung): Für Elise (Anfang, Beethoven),
+Menuett in G (Petzold), Präludium in C (Anfang, Bach), Kanon in D (Pachelbel), Passacaglia (nach Händel),
+Gymnopédie Nr. 1 (Anfang, Satie). Geschützte Werke (z. B. Einaudi, Tiersen, Yiruma, Zimmer, Senneville) sind
+bewusst nicht enthalten – sie lassen sich aus eigenen Noten privat als „Eigenes Lied“ eingeben.
+
+**▶ Anhören** spielt das gewählte Lied mit einfachem Klavierklang (Web Audio) vor, beide Hände, im eingestellten
+Tempo; die Balken laufen mit und die Tasten leuchten. Dabei wird nichts gewertet. „Start“ beginnt danach das eigene Spiel.
 
 **Zweihändige Lieder** (blau = rechte Hand, lila = linke Hand): wählbar *Beide Hände*, *Nur rechte* oder *Nur linke
 Hand*; die andere Hand läuft dann blass als Begleitung mit. Gleichzeitige Töne werden nacheinander gespielt.
@@ -63,6 +72,11 @@ Hand*; die andere Hand läuft dann blass als Begleitung mit. Gleichzeitige Töne
 Hände. Sie werden **nur auf diesem Gerät** gespeichert (localStorage), nicht im öffentlichen Code – geschützte
 Bearbeitungen aus Lehrbüchern gehören deshalb hierhin. Ein Link der Form `…/learn-piano/#lied=…` importiert ein Lied
 direkt; der Teil nach `#` wird vom Browser nie an einen Server gesendet.
+
+**Auf ein anderes Gerät übertragen** (z. B. vom Handy aufs Tablet ohne E-Mail): ⚙︎ → „Sichern (Datei)“ lädt alle
+eigenen Lieder als `klavier-lieder-DATUM.json` herunter. Die Datei per Bluetooth („Teilen → Bluetooth“) oder mit
+einer App wie LocalSend aufs Tablet schicken, dort ⚙︎ → „Laden (Datei) …“ und die Datei auswählen (meist im Ordner
+*Download* oder *Bluetooth*). Eine Textdatei mit `#lied=`-Links wird ebenfalls gelesen. Gleichnamige Lieder werden ersetzt.
 
 Weitere gemeinfreie Lieder: in `src/songs.ts` als Text eintragen, z. B. `C4 D4 E4:2 | P:1 ...` (Name mit Oktave, `:Schläge`,
 `P` = Pause, `|` = Taktstrich). Die Tests prüfen Tonumfang und Taktlängen.

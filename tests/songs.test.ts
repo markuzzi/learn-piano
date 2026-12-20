@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LEVELS, germanName } from '../src/notes';
-import { FlowSession, SONGS, SongSession, notesForHand, parseMelody, parseNoteName, twoHandSong } from '../src/songs';
-import { decodeDef, defToSong, encodeDef, validateDef } from '../src/own-songs';
+import { CLASSICS, FlowSession, SONGS, SongSession, notesForHand, parseMelody, parseNoteName, twoHandSong } from '../src/songs';
+import { decodeDef, defToSong, encodeDef, exportOwn, importOwn, loadOwn, validateDef } from '../src/own-songs';
 
 describe('Lieder', () => {
   it('Notennamen deutsch', () => {
@@ -25,10 +25,30 @@ describe('Lieder', () => {
     for (const s of SONGS) {
       expect(s.notes.length).toBeGreaterThan(10);
       const [lo, hi] = LEVELS[s.level].ranges.treble;
-      for (const n of s.notes) expect(n.midi >= lo && n.midi <= hi, `${s.title}: ${germanName(n.midi)}`).toBe(true);
       const [llo, lhi] = LEVELS[s.level].ranges.bass;
+      if (s.twoHands) {
+        for (const n of s.notes) {
+          const [a, b] = n.hand === 'right' ? [lo, hi] : [llo, lhi];
+          expect(n.midi >= a && n.midi <= b, `${s.title}: ${germanName(n.midi)}`).toBe(true);
+        }
+        continue;
+      }
+      for (const n of s.notes) expect(n.midi >= lo && n.midi <= hi, `${s.title}: ${germanName(n.midi)}`).toBe(true);
       for (const n of notesForHand(s, 'left')) expect(n.midi >= llo && n.midi <= lhi).toBe(true);
     }
+  });
+
+  it('klassische Stücke: zweihändig, auf der Bildschirm-Klaviatur (C2–C6), Hände getrennt', () => {
+    expect(CLASSICS.length).toBeGreaterThanOrEqual(5);
+    for (const s of CLASSICS) {
+      expect(s.twoHands && s.classic, s.title).toBe(true);
+      expect(s.info, s.title).toBeTruthy();
+      for (const n of s.notes) expect(n.midi >= 36 && n.midi <= 84, `${s.title}: ${germanName(n.midi)}`).toBe(true);
+      expect(s.notes.some((n) => n.hand === 'left') && s.notes.some((n) => n.hand === 'right')).toBe(true);
+      const last = s.notes.at(-1)!;
+      expect((last.start + last.dur) % s.beatsPerBar, s.title).toBe(0);
+    }
+    expect(new Set([...SONGS, ...CLASSICS].map((s) => s.id)).size).toBe(SONGS.length + CLASSICS.length);
   });
 
   it('Lieder enden auf vollem Takt (Taktfehler finden)', () => {
@@ -68,16 +88,26 @@ describe('Lieder', () => {
     ]);
   });
 
-  it('beide Hände: gleichzeitige Töne nacheinander in beliebiger Reihenfolge', () => {
+  it('beide Hände: ein Ton erledigt gleichzeitige Töne (keine Akkorderkennung)', () => {
     const ses = new SongSession(notesForHand(duo, 'both'));
     expect(ses.total).toBe(8);
     for (const m of [55, 60, 62, 64, 48, 55]) expect(ses.play(m)).toBe('hit');
     ses.advance(60, 80);
     expect(ses.currentNotes.map((n) => n.midi).sort()).toEqual([48, 60]);
-    expect(ses.play(60)).toBe('hit'); // erst rechts …
-    expect(ses.currentNotes.map((n) => n.midi)).toEqual([48]);
-    expect(ses.play(60)).toBe('miss'); // derselbe Ton nochmal zählt nicht
-    expect(ses.play(48)).toBe('done'); // … dann links
+    expect(ses.play(48)).toBe('done'); // linke Hand allein genügt
+    expect(ses.misses).toBe(0);
+  });
+
+  it('Akkord im Wartemodus: zweiter Ton zählt nicht als Fehler, gleicher Tonname anderer Oktave genügt', () => {
+    const a = new SongSession(notesForHand(twoHandSong('a', 'A', 'five', 80, 4, 'C4:2 E4:2', 'C3:4'), 'both'));
+    expect(a.play(60)).toBe('hit');
+    expect(a.play(48)).toBe('ignored'); // Bildschirm: beide Tasten getippt
+    expect(a.play(64)).toBe('done');
+    expect(a.misses).toBe(0);
+    const b = new SongSession(notesForHand(twoHandSong('b', 'B', 'five', 80, 4, 'C4:4', 'G3:4'), 'both'));
+    expect(b.play(72)).toBe('done'); // C5 erkannt (Obertöne) → Akkord mit C4 zählt
+    const c = new SongSession(parseMelody('C4 D4'));
+    expect(c.play(72)).toBe('miss'); // einzelner Ton: Oktave muss stimmen
   });
 
   it('nur eine Hand eines zweihändigen Lieds: die andere wird nur angezeigt', () => {
@@ -116,6 +146,25 @@ describe('Eigene Lieder', () => {
     expect(s.id).toBe('own:abc');
     expect(s.own && s.twoHands).toBe(true);
     expect(defToSong({ ...def, id: 'abc', left: '' }).twoHands).toBe(false);
+  });
+
+  it('Datei sichern und laden (JSON und Links)', () => {
+    const store: Record<string, string> = {};
+    (globalThis as { localStorage?: unknown }).localStorage = {
+      getItem: (k: string) => store[k] ?? null,
+      setItem: (k: string, v: string) => (store[k] = v),
+    };
+    const r1 = importOwn(exportOwn([{ ...def, id: 'x1' }]));
+    expect(r1.errors).toEqual([]);
+    expect(loadOwn().map((d) => d.title)).toEqual([def.title]);
+    const r2 = importOwn(`Lied 1: https://x/learn-piano/#lied=${encodeDef({ ...def, title: 'Zwei' })}\nKaputt: #lied=@@`);
+    expect(r2.added.map((d) => d.title)).toEqual(['Zwei']);
+    expect(loadOwn()).toHaveLength(2);
+    importOwn(exportOwn(loadOwn())); // gleiche Titel ersetzen statt verdoppeln
+    expect(loadOwn()).toHaveLength(2);
+    expect(importOwn('{"songs":[{"title":"X","bpm":90,"beatsPerBar":4,"right":"Q9"}]}').errors[0]).toMatch(/X:/);
+    expect(importOwn('hallo').errors[0]).toMatch(/Keine Lieder/);
+    delete (globalThis as { localStorage?: unknown }).localStorage;
   });
 
   it('Sterne', () => {
@@ -175,6 +224,19 @@ describe('Durchlaufmodus', () => {
     s.play(67, 3.0, 60); // falscher Ton
     expect(s.score()).toBe(88);
     expect(s.stars()).toBe(2);
+  });
+
+  it('Akkord im Durchlauf: ein Ton wertet alle gleichzeitigen, der zweite ist kein Fehler', () => {
+    const duo3 = twoHandSong('t', 'Test', 'five', 60, 4, 'E4:2 G4:2', 'C3:4');
+    const s = new FlowSession(notesForHand(duo3, 'both'), 0);
+    expect(s.play(48, 0.05, 60)).toMatchObject({ result: 'hit', grade: 'perfect' });
+    expect(s.count('perfect')).toBe(2);
+    expect(s.play(64, 0.1, 60).result).toBe('ignored');
+    expect(s.play(67, 2.0, 60).grade).toBe('perfect');
+    expect(s.wrong).toBe(0);
+    const t = new FlowSession(notesForHand(duo3, 'both'), 0);
+    expect(t.play(52, 0, 60).result).toBe('hit'); // E3 statt E4 im Akkord
+    expect(t.play(55, 2, 60).result).toBe('miss'); // G3 statt G4 allein: falsch
   });
 
   it('nur Pflichttöne zählen (andere Hand)', () => {
