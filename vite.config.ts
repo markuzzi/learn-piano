@@ -1,5 +1,21 @@
 import { defineConfig, type Plugin } from 'vite';
 import basicSsl from '@vitejs/plugin-basic-ssl';
+import { execSync } from 'node:child_process';
+
+/** Versionsangabe für die Einstellungen: Build-Datum und Commit. */
+function appVersion(): string {
+  let sha = (process.env.GITHUB_SHA ?? '').slice(0, 7);
+  if (!sha) {
+    try {
+      sha = execSync('git rev-parse --short HEAD').toString().trim();
+    } catch {
+      sha = 'lokal';
+    }
+  }
+  const d = new Date();
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${p(d.getUTCDate())}.${p(d.getUTCMonth() + 1)}.${d.getUTCFullYear()} · ${sha}`;
+}
 
 /**
  * Service Worker für den Offline-Betrieb (PWA): kennt alle gebauten Dateien und legt sie beim Installieren in den Cache.
@@ -49,6 +65,7 @@ self.addEventListener('fetch', function (e) {
 // target: ältere Chromium-Versionen (Silk auf älteren Fire-Tablets).
 export default defineConfig(({ mode }) => ({
   base: './',
+  define: { __APP_VERSION__: JSON.stringify(appVersion()) },
   plugins: [...(mode === 'https' ? [basicSsl()] : []), serviceWorker()],
   build: { target: ['es2019', 'chrome79'], chunkSizeWarningLimit: 2000 },
   server: { host: mode === 'https' },

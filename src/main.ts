@@ -522,6 +522,8 @@ $('settingsBtn').onclick = () => {
   dlg.showModal();
 };
 $('setClose').onclick = () => dlg.close();
+declare const __APP_VERSION__: string;
+$('appVersion').textContent = __APP_VERSION__;
 $<HTMLInputElement>('setDebug').onchange = (e) => {
   settings.showDebug = (e.target as HTMLInputElement).checked;
   saveSettings(settings);
