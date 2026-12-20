@@ -39,6 +39,21 @@ Bildschirmklaviatur antippen.
 7. Unten rechts die Testanzeige: Pegel (roter Strich = Schwelle), Hz, erkannte Note mit Cent-Abweichung.
    Abschaltbar unter ⚙︎.
 
+### Lieder (Tab „Lieder“)
+
+Farbige Balken mit dem Notennamen fallen auf die Klaviatur zu. Jeder Balken **wartet an der Klaviatur**, bis du die
+Taste spielst (Mikrofon oder Bildschirmtaste); die Taste leuchtet dann auf. Falsche Töne zählen als Fehler,
+„nicht eindeutig“ wird ignoriert. Am Ende gibt es Sterne (★★★ ohne Fehler, ★★ bei wenigen Fehlern), der Bestwert
+je Lied und Hand wird gespeichert. Tempo per Regler, „Linke Hand“ spielt das Lied eine Oktave tiefer.
+
+| Lied | Stufe |
+|---|---|
+| Hänschen klein, Ode an die Freude, Jingle Bells (Refrain) | Fünf-Finger-Lage C |
+| Alle meine Entchen, Morgen kommt der Weihnachtsmann | Oktave C–C |
+
+Weitere Lieder: in `src/songs.ts` als Text eintragen, z. B. `C4 D4 E4:2 | P:1 ...` (Name mit Oktave, `:Schläge`,
+`P` = Pause, `|` = Taktstrich). Die Tests prüfen Tonumfang und Taktlängen.
+
 ### Kalibrierung (⚙︎ → Kalibrieren …)
 
 1. **Raumruhe**: 3 s still sein → Pegelschwelle (Ruhepegel + ca. 10 dB). Ist dabei ein Ton zu hören oder der Raum
@@ -66,6 +81,8 @@ Aufbau:
 | `src/audio/analyze.ts` | Pegel (RMS) und Tonhöhe (Pitchy/MPM) eines Messfensters – ohne Browser-API |
 | `src/audio/tracker.ts` | Anschlagserkennung, Stabilitätsprüfung, ein Ergebnis pro Anschlag |
 | `src/audio/mic.ts` | getUserMedia + AnalyserNode, Start/Stopp |
+| `src/songs.ts` | Lieder, Melodie-Parser, Wartemodus und Sterne |
+| `src/stats.ts` | Serie, Rekorde, Tageszähler |
 | `src/calibration.ts` | Schwelle aus Raumruhe, A4-Median, Widerspruchs- und C4-Prüfung |
 | `src/ui/*`, `src/main.ts` | Oberfläche: Notensystem, Klaviatur, Kalibrierassistent |
 

@@ -19,6 +19,7 @@ import { loadSettings, resetCalibration, saveSettings } from './settings';
 import { Keyboard } from './ui/keyboard';
 import { fontsReady, renderNote } from './ui/staff';
 import { CalibrationWizard } from './ui/calibration-wizard';
+import { SongView } from './ui/song-view';
 import { applyTheme, effectiveTheme, onSystemThemeChange } from './ui/theme';
 import { fullscreenSupported, isFullscreen, onFullscreenChange, toggleFullscreen } from './ui/fullscreen';
 import type { ThemePref } from './settings';
@@ -95,7 +96,7 @@ function answer(played: number | null, freq?: number) {
   }
 }
 
-keyboard.onKey((m) => answer(m));
+keyboard.onKey((m) => (songView.active ? songView.onPlayed(m) : answer(m)));
 
 // ---------- Spielstand ----------
 
@@ -188,7 +189,7 @@ function updateMicUi() {
     $('dbgNote').textContent = '–';
     $('meterFill').style.width = '0';
   }
-  if (phase === 'asking') showTask();
+  if (phase === 'asking' && !songView.active) showTask();
 }
 
 micBtn.onclick = () => (mic.running ? stopMic() : startMic());
@@ -229,6 +230,11 @@ function onTrackerEvent(e: TrackerEvent) {
   collecting = e.type === 'onset';
   if (wizard.active) return wizard.onEvent(e);
   if (e.type === 'onset') return;
+  if (songView.active) {
+    // im Liedmodus zählen nur eindeutig erkannte Töne; unklare werden ignoriert
+    if (e.type === 'note') songView.onPlayed(freqToNote(e.freq, settings.a4).midi);
+    return;
+  }
   if (e.type === 'unclear') return answer(null);
   const n = freqToNote(e.freq, settings.a4);
   answer(n.midi, e.freq);
@@ -320,6 +326,31 @@ $('calStart').onclick = () => {
   wizard.open();
 };
 
+// ---------- Ansicht: Notenlesen / Lieder ----------
+
+const songView = new SongView(keyboard);
+
+function setView(v: 'read' | 'songs') {
+  settings.view = v;
+  saveSettings(settings);
+  document.body.classList.toggle('view-songs', v === 'songs');
+  $('songView').hidden = v !== 'songs';
+  document.querySelectorAll<HTMLButtonElement>('[data-view]').forEach((b) =>
+    b.setAttribute('aria-selected', String(b.dataset.view === v)),
+  );
+  keyboard.clear();
+  if (v === 'songs') {
+    songView.show();
+    songView.reset();
+  } else {
+    songView.hide();
+    showTask();
+  }
+}
+document.querySelectorAll<HTMLButtonElement>('[data-view]').forEach((b) => {
+  b.onclick = () => setView(b.dataset.view as 'read' | 'songs');
+});
+
 // ---------- Start ----------
 
 (async () => {
@@ -332,4 +363,5 @@ $('calStart').onclick = () => {
   updateThresholdMarker();
   await fontsReady();
   setMode(settings.mode);
+  setView(settings.view);
 })();

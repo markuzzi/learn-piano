@@ -61,6 +61,7 @@
 /* VexFlow zeichnet schwarz: im dunklen Thema invertieren (Hintergrund ist transparent) */
 :root[data-theme='dark'] .staff svg { filter: invert(0.9); }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; }
 body {
   display: flex;
@@ -103,6 +104,7 @@ button:disabled { opacity: 0.5; }
 .modes button { border-radius: 0; }
 .modes button:first-child { border-radius: 10px 0 0 10px; }
 .modes button:last-child { border-radius: 0 10px 10px 0; }
+.bar .modes button[aria-selected='true'],
 .bar .modes button[aria-checked='true'] { background: #fff; color: #1f2a37; border-color: #fff; }
 .bar select { background: var(--barbtn); border-color: var(--barborder); color: #fff; }
 
@@ -199,6 +201,24 @@ select { font: inherit; font-size: 1rem; min-height: 44px; padding: 0 0.6em; bor
 .msg { min-height: 1.5em; }
 .msg.ok { color: var(--ok); }
 .msg.err { color: var(--err); }
+
+.songs { flex: 1; display: flex; flex-direction: column; min-height: 0; padding: 0.6rem 0.5rem 0; }
+.song-bar { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; padding: 0 0.5rem 0.6rem; }
+.tempo { display: flex; align-items: center; gap: 0.4rem; color: var(--muted); }
+.tempo span { min-width: 2.2em; font-variant-numeric: tabular-nums; color: var(--ink); }
+.song-status { flex: 1; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+.song-stage { position: relative; flex: 1; min-height: 200px; background: var(--card); border-radius: var(--radius) var(--radius) 0 0; overflow: hidden; }
+#songCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.song-overlay {
+  position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%);
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
+  padding: 1rem 1.6rem; display: flex; flex-direction: column; gap: 0.3rem; align-items: center; text-align: center; max-width: 90%;
+}
+.song-overlay b { font-size: 1.5rem; }
+.song-overlay .stars { font-size: 2.4rem; color: #f59e0b; letter-spacing: 0.1em; }
+body.view-songs .exercise, body.view-songs .read-only { display: none !important; }
+body.view-songs .kbd-wrap { padding-top: 0; }
+body.view-songs .songs + .kbd-wrap { margin: 0 0.5rem; padding: 0; }
 
 /* Vollbild: etwas mehr Platz für Noten und Klaviatur */
 :fullscreen .keyboard { max-height: 34vh; }

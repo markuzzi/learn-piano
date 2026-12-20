@@ -100,6 +100,23 @@ export class Keyboard {
     this.container.scrollLeft += bb.left + bb.width / 2 - (cb.left + cb.width / 2);
   }
 
+  /** Bildschirm-Rechteck einer Taste (für die fallenden Balken im Liedmodus). */
+  keyRect(midi: number): DOMRect | undefined {
+    return this.keys.get(midi)?.getBoundingClientRect();
+  }
+
+  /** Taste kurz markieren und danach die Markierung wieder entfernen. */
+  flash(midi: number, kind: KeyMark, ms = 400) {
+    const r = this.keys.get(midi);
+    if (!r) return;
+    r.classList.add(kind);
+    setTimeout(() => r.classList.remove(kind), ms);
+  }
+
+  unmark(midi: number, kind: KeyMark) {
+    this.keys.get(midi)?.classList.remove(kind);
+  }
+
   inRange(midi: number) {
     return midi >= this.lo && midi <= this.hi;
   }

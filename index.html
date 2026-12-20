@@ -16,13 +16,17 @@
   </head>
   <body>
     <header class="bar">
-      <h1>Notenlesen</h1>
-      <div class="modes" role="radiogroup" aria-label="Schlüssel">
+      <h1>Klavier</h1>
+      <div class="modes tabs" role="tablist" aria-label="Ansicht">
+        <button data-view="read" role="tab">Notenlesen</button>
+        <button data-view="songs" role="tab">Lieder</button>
+      </div>
+      <div class="modes read-only" role="radiogroup" aria-label="Schlüssel">
         <button data-mode="treble" role="radio">Violinschlüssel</button>
         <button data-mode="bass" role="radio">Bassschlüssel</button>
         <button data-mode="mixed" role="radio">Gemischt</button>
       </div>
-      <select id="level" aria-label="Lernstufe">
+      <select id="level" class="read-only" aria-label="Lernstufe">
         <option value="five">Fünf-Finger-Lage C</option>
         <option value="octave">Oktave C–C</option>
         <option value="wide">Klangraum 2</option>
@@ -56,6 +60,24 @@
           <div class="readout"><span id="dbgHz">– Hz</span><span id="dbgNote">–</span><span id="dbgState">Mikrofon aus</span></div>
         </div>
       </section>
+    </main>
+
+    <main class="songs" id="songView" hidden>
+      <div class="song-bar">
+        <select id="songSel" aria-label="Lied"></select>
+        <select id="handSel" aria-label="Hand">
+          <option value="right">Rechte Hand</option>
+          <option value="left">Linke Hand (Bass)</option>
+        </select>
+        <label class="tempo">Tempo <input type="range" id="tempo" min="30" max="140" step="5" /> <span id="tempoVal"></span></label>
+        <span id="songStatus" class="song-status"></span>
+        <button id="songStart" class="primary">Start</button>
+        <button id="songRestart">Neu</button>
+      </div>
+      <div class="song-stage">
+        <canvas id="songCanvas"></canvas>
+        <div id="songOverlay" class="song-overlay"></div>
+      </div>
     </main>
 
     <div id="kbd" class="kbd-wrap"></div>

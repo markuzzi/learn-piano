@@ -1,11 +1,14 @@
 # Testprotokoll
 
-## Automatisiert (`npm test`, 40 Tests)
+## Automatisiert (`npm test`, 46 Tests)
 
 - **Frequenz → Note:** 440 Hz = A4, 261,63 Hz = C4 = MIDI 60; C3/C4/C5 sauber getrennt; verschobene Referenz
   (Klavier 30 und 45 Cent zu tief, A4 = 442 Hz) – mit Referenz richtig, wo 440 Hz falsch läge.
 - **Spielstand:** Serie, Rücksetzen bei Fehler, unklar neutral, richtig nach Fehlversuch nur für den Tageszähler,
   Rekord je Stufe/Schlüssel/Namenshilfe, Rekordmeldung genau einmal, Tageszähler und bester Tag.
+- **Lieder:** deutsche Notennamen im Parser (H, B, Fis, Es), Dauern/Pausen/Taktstriche, alle Lieder im Tonumfang
+  ihrer Stufe (rechts und links), Taktlängen, Wartemodus (hält an, Fehler bleibt stehen, früh gespielt springt),
+  Sterne.
 - **Deutsche Namen:** H4 statt B4, B = Ais, Kreuztöne Cis/Dis/Fis/Gis, Oktavgrenze H2 → C3.
 - **Bewertung:** richtig / falsche Oktave / andere Note / unklar.
 - **Lernstufen:** Fünf-Finger-Lage C (RH C4–G4, LH C3–G3), Oktave (C4–C5, C3–C4), Klangraum 2 (C4–F5, G2–C4);
@@ -31,6 +34,8 @@
   Oktave C4–C5; Stufe bleibt nach Neuladen.
 - Spielstand im Browser: Serie/Rekord/heute zählen richtig, bleiben nach Neuladen (Serie startet neu);
   Notenname unter der Note an/aus, eigener Rekord ohne Namenshilfe.
+- Liedmodus im Browser: Hänschen klein komplett über die markierten Tasten gespielt (1 Fehler → ★★☆, Bestwert
+  gespeichert), linke Hand beginnt auf G3, Pause/Neu, hell und dunkel, Wechsel zurück zum Notenlesen.
 - Dunkles Thema: folgt dem System bei „Automatisch“, Umschalter und Auswahl wirken und bleiben nach Neuladen;
   Vollbild an/aus (Chromium).
 - Bundle als ES2019 geparst (für ältere Silk-Versionen).
@@ -55,5 +60,7 @@ Nicht simulierbar: echtes Tablet-Mikrofon, Silk, Raumakustik, echtes Klavier.
 11. Stopp → Mikrofon-Symbol in der Statusleiste verschwindet.
 11a. Vollbild-Taste in Silk: verschwinden Adress- und Statusleiste? Dunkles Thema gut lesbar am Notenpult?
 12. Läuft es flüssig (Pegelanzeige ruckelt nicht)?
+12a. **Liedmodus mit Mikrofon:** gleiche Töne hintereinander (E E E in Jingle Bells) – wird jeder neue Anschlag
+   gezählt? Kommt der Balken zuverlässig weiter, ohne dass ein Ton doppelt zählt?
 13. Kommt oft „Nicht eindeutig“ bei sauber gespielten Tönen? Dann sind die Stabilitätskriterien für dein Klavier zu
    streng (`src/audio/tracker.ts`: 5 Fenster innerhalb ±15 Cent, Drift max. 50 Cent) – Rückmeldung genügt.
