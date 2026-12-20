@@ -49,6 +49,7 @@
 - Notenblatt-Modus: Für Elise (3/8), Passacaglia (♭), Präludium gezeichnet; im Wartemodus nächster Ton blau,
   gespielte grün; im Durchlauf verpasste rot, Blatt scrollt zur aktuellen Zeile; nur rechte Hand → linke grau;
   hell und dunkel; Wahl bleibt nach Neuladen.
+- Nachklang: nach „Richtig“ wird dieselbe Taste bei der nächsten Aufgabe ignoriert (Hinweis, kein Fehler, Serie bleibt).
 - Namenshilfe aus: Name erscheint erst nach dem richtigen Ton, keine Anleitungstexte.
 - Dunkles Thema: folgt dem System bei „Automatisch“, Umschalter und Auswahl wirken und bleiben nach Neuladen;
   Vollbild an/aus (Chromium).

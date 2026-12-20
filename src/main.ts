@@ -38,6 +38,8 @@ let phase: 'asking' | 'feedback' | 'advancing' = 'asking';
 let stats = loadStats();
 let missedThisTask = false; // Fehlversuch bei der aktuellen Aufgabe -> zählt nicht für die Serie
 let advanceTimer = 0;
+let prevSolved: number | null = null; // zuletzt richtig gespielte Taste (klingt evtl. noch nach)
+let taskShownAt = 0;
 
 // ---------- Übung ----------
 
@@ -55,6 +57,7 @@ function showTask() {
 }
 
 function newTask() {
+  taskShownAt = performance.now();
   task = nextTask(settings.mode, settings.level, task);
   showTask();
 }
@@ -90,6 +93,7 @@ function answer(played: number | null, freq?: number) {
     // Name nach dem Treffer einblenden (falls die Namenshilfe aus ist)
     if (!settings.showNames) renderNote($('staff'), task.clef, task.midi, germanName(task.midi));
     $('hint').textContent = '';
+    prevSolved = task.midi;
     phase = 'advancing';
     advanceTimer = window.setTimeout(newTask, 1300);
   } else if (v === 'unclear') {
@@ -239,8 +243,16 @@ function onTrackerEvent(e: TrackerEvent) {
     if (e.type === 'note') songView.onPlayed(freqToNote(e.freq, settings.a4).midi, e.onsetT - settings.micLatencyMs);
     return;
   }
-  if (e.type === 'unclear') return answer(null);
+  // Nachklang der vorigen, richtig gespielten Taste: nicht werten, auf den nächsten Anschlag warten
+  if (e.type === 'unclear') {
+    if (prevSolved !== null && performance.now() - taskShownAt < 1500) return;
+    return answer(null);
+  }
   const n = freqToNote(e.freq, settings.a4);
+  if (phase !== 'advancing' && n.midi === prevSolved && n.midi !== task.midi) {
+    $('hint').textContent = `${germanName(n.midi)} klingt noch nach – nicht gewertet.`;
+    return;
+  }
   answer(n.midi, e.freq);
 }
 

@@ -37,6 +37,8 @@ Bildschirmklaviatur antippen.
 6. **Spielstand** oben rechts: *Serie* = richtig beim ersten Versuch in Folge (ab 5 🔥), *Rekord* = beste Serie für
    die aktuelle Kombination aus Stufe, Schlüssel und Namenshilfe (wird beim Überbieten gefeiert), *heute richtig*.
    „Nicht eindeutig“ zählt nicht. Gesamtzahl und bester Tag stehen unter ⚙︎, dort lässt sich die Statistik löschen.
+   Klingt die zuletzt richtig gespielte Taste noch nach und wird bei der nächsten Aufgabe erneut erkannt, wird das
+   nicht gewertet („… klingt noch nach“); die App wartet auf den nächsten Anschlag.
 7. Unten rechts die Testanzeige: Pegel (roter Strich = Schwelle), Hz, erkannte Note mit Cent-Abweichung.
    Abschaltbar unter ⚙︎.
 
