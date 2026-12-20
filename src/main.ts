@@ -6,7 +6,6 @@ import type { Frame } from './audio/analyze';
 import {
   type Level,
   type Mode,
-  type Task,
   type Verdict,
   VERDICT_TEXT,
   fingerFor,
@@ -17,10 +16,29 @@ import {
 } from './notes';
 import { loadSettings, resetCalibration, saveSettings } from './settings';
 import { Keyboard } from './ui/keyboard';
-import { fontsReady, renderNote } from './ui/staff';
+import { fontsReady, renderStaff } from './ui/staff';
 import { CalibrationWizard } from './ui/calibration-wizard';
 import { SongView } from './ui/song-view';
 import { synth } from './audio/synth';
+import {
+  type ExTask,
+  type Exercise,
+  SPRINT_MS,
+  accTask,
+  intervalName,
+  intervalTask,
+  loadNoteStats,
+  recordNote,
+  saveNoteStats,
+  spelledName,
+  weakTask,
+  weakest,
+} from './exercises';
+import { dayStreak, goalReached, loadPractice, minutesOn, savePractice, touch } from './practice';
+import { renderProgress } from './ui/progress';
+import { musicXmlToSong } from './musicxml';
+import { isZip, mxlToXml } from './unzip';
+import { initInstall } from './ui/install';
 import { midiToSong, parseMidi } from './midi-import';
 import { setKeepAwake, wakeLockSupported } from './ui/wakelock';
 import { decodeDef, exportOwn, importOwn, loadOwn, upsertOwn, validateDef } from './own-songs';
@@ -36,89 +54,244 @@ const mic = new Microphone();
 const tracker = new OnsetTracker({ threshold: settings.threshold });
 const keyboard = new Keyboard($('kbd'));
 
-let task: Task = nextTask(settings.mode, settings.level);
-let phase: 'asking' | 'feedback' | 'advancing' = 'asking';
+let task: ExTask = nextTask(settings.mode, settings.level);
+let step = 0; // Intervalle: 0 = erste, 1 = zweite Note
+let phase: 'asking' | 'feedback' | 'advancing' | 'over' = 'asking';
 let stats = loadStats();
+let noteStats = loadNoteStats();
+let practice = loadPractice();
 let missedThisTask = false; // Fehlversuch bei der aktuellen Aufgabe -> zählt nicht für die Serie
 let advanceTimer = 0;
 let prevSolved: number | null = null; // zuletzt richtig gespielte Taste (klingt evtl. noch nach)
 let taskShownAt = 0;
 const NEXT_DELAY_MS = 350; // Pause nach „Richtig“ bis zur nächsten Note
 const NEXT_DELAY_REVEAL_MS = 650;
-let muteUntil = 0; // solange hört das Mikrofon den eigenen Rückmelde-Ton – nicht werten
+let muteUntil = 0; // solange hört das Mikrofon den eigenen Ton der App – nicht werten
+let earHeard = false; // Gehörtraining: der Ton wurde schon einmal vorgespielt (Audio ist freigeschaltet)
+const sprint = { state: 'idle' as 'idle' | 'run' | 'over', end: 0, count: 0, timer: 0 };
+
+const ex = (): Exercise => settings.exercise;
+const target = () => (step === 1 && task.next !== undefined ? task.next : task.midi);
+
+// ---------- Übungszeit / Tagesziel ----------
+
+function touchPractice() {
+  const today = dayKey(new Date());
+  const before = goalReached(practice, today);
+  practice = touch(practice, Date.now(), today);
+  savePractice(practice);
+  renderGoal(!before && goalReached(practice, today));
+}
+
+function renderGoal(celebrate = false) {
+  const now = new Date();
+  const today = dayKey(now);
+  const streak = dayStreak(practice, now);
+  const b = $('goalBtn');
+  b.textContent = `${streak ? `🔥${streak} · ` : ''}${minutesOn(practice, today)}/${practice.goalMin} min`;
+  b.classList.toggle('reached', goalReached(practice, today));
+  if (celebrate) {
+    b.classList.remove('record');
+    void b.offsetWidth;
+    b.classList.add('record');
+  }
+}
 
 // ---------- Übung ----------
 
+function makeTask(prev?: ExTask): ExTask {
+  switch (ex()) {
+    case 'weak':
+      return weakTask(settings.mode, settings.level, noteStats, prev);
+    case 'acc':
+      return accTask(settings.mode, settings.level, prev);
+    case 'interval':
+      return intervalTask(settings.mode, settings.level, prev);
+    default:
+      return nextTask(settings.mode, settings.level, prev);
+  }
+}
+
+/** Notensystem zur aktuellen Aufgabe zeichnen. reveal: Namen zeigen, auch wenn die Namenshilfe aus ist. */
+function drawTask(reveal = false) {
+  const names = settings.showNames || reveal;
+  const label = (m: number, alt?: number) => (names ? spelledName(m, alt) : undefined);
+  if (ex() === 'ear' && !reveal) return renderStaff($('staff'), task.clef, [], '?');
+  if (task.next !== undefined) {
+    return renderStaff($('staff'), task.clef, [
+      { midi: task.midi, label: label(task.midi), done: step > 0 || reveal },
+      { midi: task.next, label: label(task.next), done: reveal },
+    ]);
+  }
+  renderStaff($('staff'), task.clef, [{ midi: task.midi, alt: task.alt, label: label(task.midi, task.alt) }]);
+}
+
 function showTask() {
   clearTimeout(advanceTimer);
-  phase = 'asking';
+  phase = sprint.state === 'over' && ex() === 'sprint' ? 'over' : 'asking';
   missedThisTask = false;
-  renderNote($('staff'), task.clef, task.midi, settings.showNames ? germanName(task.midi) : undefined);
+  step = 0;
+  drawTask();
   keyboard.clear();
   $('verdict').textContent = '';
   $('verdict').className = 'verdict';
   $('details').innerHTML = '';
-  $('hint').textContent = '';
+  $('hint').textContent = ex() === 'ear' && !earHeard ? 'Tippe „Ton hören“ und such den Ton auf dem Klavier.' : '';
   tracker.reset(); // ein noch klingender Ton darf die neue Aufgabe nicht beantworten
+  if (ex() === 'ear' && earHeard && !songView.active) playEar();
 }
 
 function newTask() {
   taskShownAt = performance.now();
-  task = nextTask(settings.mode, settings.level, task);
+  task = makeTask(task);
   showTask();
 }
 
+/** Gehörtraining: den gesuchten Ton vorspielen; das Mikrofon hört so lange weg. */
+function playEar() {
+  synth.ensure();
+  earHeard = true;
+  synth.note(task.midi, synth.now + 0.05, 0.9, 1);
+  muteUntil = performance.now() + 1500;
+  taskShownAt = performance.now() + 1000;
+  setTimeout(() => tracker.reset(), 1450);
+  if ($('hint').textContent?.startsWith('Tippe')) $('hint').textContent = '';
+}
+
 function answer(played: number | null, freq?: number) {
-  if (phase === 'advancing') return;
-  const v: Verdict = judge(task.midi, played);
+  if (phase === 'advancing' || phase === 'over') return;
+  const want = target();
+  const v: Verdict = judge(want, played);
   phase = 'feedback';
+  if (v !== 'unclear') {
+    touchPractice();
+    if (ex() === 'sprint' && sprint.state === 'idle') startSprint();
+  }
   const r = recordAttempt(stats, currentKey(), v, !missedThisTask, dayKey(new Date()));
   stats = r.stats;
   saveStats(stats);
-  if (v === 'wrong-note' || v === 'wrong-octave') missedThisTask = true;
-  renderStats(r.newRecord);
   const el = $('verdict');
   el.textContent = VERDICT_TEXT[v];
   el.className = `verdict ${v}${r.newRecord ? ' record' : ''}`;
 
-  const rows: [string, string][] = [['Gesucht', germanName(task.midi)]];
+  const ear = ex() === 'ear';
+  const rows: [string, string][] = [['Gesucht', ear && v !== 'correct' ? '?' : spelledName(want, step === 0 ? task.alt : 0)]];
   if (played !== null) {
     const extra = freq ? ` (${freq.toFixed(1)} Hz)` : '';
     rows.push(['Erkannt', germanName(played) + extra]);
   }
-  const finger = settings.level === 'five' ? fingerFor(task.clef, task.midi) : null;
-  if (finger) rows.push(['Finger', finger]);
+  const finger = settings.level === 'five' && ex() !== 'acc' ? fingerFor(task.clef, want) : null;
+  if (finger && !ear) rows.push(['Finger', finger]);
+  if (task.next !== undefined && (settings.showNames || (v === 'correct' && step === 1))) {
+    rows.push(['Intervall', intervalName(task.midi, task.next)]);
+  }
   $('details').innerHTML = rows.map(([k, val]) => `<dt>${k}</dt><dd>${val}</dd>`).join('');
 
-  if (settings.feedbackSound && (v === 'correct' || v === 'wrong-note' || v === 'wrong-octave')) {
+  if (settings.feedbackSound && !ear && (v === 'correct' || v === 'wrong-note' || v === 'wrong-octave')) {
     synth.feedback(v === 'correct' ? 'ok' : 'bad');
     muteUntil = performance.now() + 500;
   }
   keyboard.clear();
-  keyboard.mark(task.midi, v === 'correct' ? 'correct' : 'target');
-  if (played !== null && played !== task.midi) keyboard.mark(played, 'wrong');
-  keyboard.reveal(task.midi);
+  if (!ear || v === 'correct') {
+    keyboard.mark(want, v === 'correct' ? 'correct' : 'target');
+    keyboard.reveal(want);
+  }
+  if (played !== null && played !== want) keyboard.mark(played, 'wrong');
 
   if (v === 'correct') {
-    // Name nach dem Treffer einblenden (falls die Namenshilfe aus ist)
-    if (!settings.showNames) renderNote($('staff'), task.clef, task.midi, germanName(task.midi));
     $('hint').textContent = '';
-    prevSolved = task.midi;
+    prevSolved = want;
+    if (task.next !== undefined && step === 0) {
+      // Intervall: erste Note sitzt, jetzt die zweite
+      step = 1;
+      phase = 'asking';
+      taskShownAt = performance.now();
+      drawTask();
+      renderStats(r.newRecord);
+      return;
+    }
+    // Einzelnoten fließen in die Problemnoten-Statistik ein
+    if (task.next === undefined && !ear && task.alt === undefined) {
+      noteStats = recordNote(noteStats, task.clef, task.midi, !missedThisTask, performance.now() - taskShownAt);
+      saveNoteStats(noteStats);
+    }
+    // Name nach dem Treffer einblenden (falls die Namenshilfe aus ist)
+    if (!settings.showNames || ear || task.next !== undefined) drawTask(true);
     phase = 'advancing';
-    // zügig weiter; ohne Namenshilfe etwas länger, damit der eingeblendete Name lesbar ist
-    advanceTimer = window.setTimeout(newTask, settings.showNames ? NEXT_DELAY_MS : NEXT_DELAY_REVEAL_MS);
+    let delay = settings.showNames ? NEXT_DELAY_MS : NEXT_DELAY_REVEAL_MS;
+    if (ear) delay = 1100;
+    if (ex() === 'sprint') {
+      sprint.count++;
+      delay = 120;
+      renderSprint();
+    }
+    advanceTimer = window.setTimeout(newTask, delay);
   } else if (v === 'unclear') {
     $('hint').textContent = 'Nicht gewertet. Nochmal einzeln und ohne Pedal anschlagen.';
   } else {
-    $('hint').textContent = 'Versuch es nochmal oder tipp „Nächste Note“.';
+    missedThisTask = true;
+    $('hint').textContent = ear
+      ? `Zu ${played! < want ? 'tief' : 'hoch'} – such weiter ${played! < want ? 'oben' : 'unten'}.`
+      : 'Versuch es nochmal oder tipp „Nächste Note“.';
   }
+  renderStats(r.newRecord);
+}
+
+// ---------- Tempo-Challenge ----------
+
+const sprintKey = () => `sprint/${settings.level}/${settings.mode}/${settings.showNames ? 'namen' : 'ohne'}`;
+
+function renderSprint() {
+  const left = sprint.state === 'run' ? Math.max(0, sprint.end - performance.now()) : sprint.state === 'idle' ? SPRINT_MS : 0;
+  $('sprintTime').textContent = String(Math.ceil(left / 1000));
+  $('sprintCount').textContent = String(sprint.count);
+  $('sprintBest').textContent = String(stats.best[sprintKey()] ?? 0);
+  $('sprintStart').textContent = sprint.state === 'idle' ? 'Los' : 'Nochmal';
+}
+
+function startSprint() {
+  sprint.state = 'run';
+  sprint.count = 0;
+  sprint.end = performance.now() + SPRINT_MS;
+  clearInterval(sprint.timer);
+  sprint.timer = window.setInterval(() => {
+    if (performance.now() >= sprint.end) endSprint();
+    else renderSprint();
+  }, 200);
+  renderSprint();
+}
+
+function endSprint() {
+  clearInterval(sprint.timer);
+  clearTimeout(advanceTimer);
+  sprint.state = 'over';
+  phase = 'over';
+  const old = stats.best[sprintKey()] ?? 0;
+  const record = sprint.count > old;
+  if (record) {
+    stats = { ...stats, best: { ...stats.best, [sprintKey()]: sprint.count } };
+    saveStats(stats);
+  }
+  renderSprint();
+  const el = $('verdict');
+  el.textContent = `Zeit um: ${sprint.count} Noten`;
+  el.className = `verdict correct${record && old > 0 ? ' record' : ''}`;
+  $('hint').textContent = record && old > 0 ? `Neuer Rekord! Vorher ${old}.` : old ? `Rekord: ${Math.max(old, sprint.count)}. „Nochmal“ startet neu.` : '„Nochmal“ startet neu.';
+  keyboard.clear();
+}
+
+function resetSprint() {
+  clearInterval(sprint.timer);
+  sprint.state = 'idle';
+  sprint.count = 0;
+  renderSprint();
 }
 
 keyboard.onKey((m) => (songView.active ? songView.onPlayed(m) : answer(m)));
 
 // ---------- Spielstand ----------
 
-const currentKey = () => recordKey(settings.level, settings.mode, settings.showNames);
+const currentKey = () => recordKey(settings.level, settings.mode, settings.showNames) + (ex() === 'read' ? '' : `/${ex()}`);
 
 function renderStats(celebrate = false) {
   $('statStreak').textContent = String(stats.streak);
@@ -181,6 +354,7 @@ namesBox.onchange = () => {
   settings.showNames = namesBox.checked;
   saveSettings(settings);
   resetStreak();
+  resetSprint();
   showTask();
 };
 $('skip').onclick = newTask;
@@ -189,6 +363,7 @@ function setMode(m: Mode) {
   settings.mode = m;
   saveSettings(settings);
   resetStreak();
+  resetSprint();
   document.querySelectorAll<HTMLButtonElement>('.modes button').forEach((b) => {
     b.setAttribute('aria-checked', String(b.dataset.mode === m));
   });
@@ -203,7 +378,30 @@ levelSel.onchange = () => {
   settings.level = levelSel.value as Level;
   saveSettings(settings);
   resetStreak();
+  resetSprint();
   newTask();
+};
+
+const exSel = $<HTMLSelectElement>('exercise');
+function applyExercise() {
+  exSel.value = ex();
+  $('sprintBox').hidden = ex() !== 'sprint';
+  $('earPlay').hidden = ex() !== 'ear';
+  document.body.dataset.exercise = ex();
+}
+exSel.onchange = () => {
+  settings.exercise = exSel.value as Exercise;
+  saveSettings(settings);
+  applyExercise();
+  resetStreak();
+  resetSprint();
+  newTask();
+};
+$('earPlay').onclick = playEar;
+$('sprintStart').onclick = () => {
+  resetSprint();
+  newTask();
+  startSprint();
 };
 
 // ---------- Mikrofon ----------
@@ -236,7 +434,7 @@ async function stopMic() {
 }
 
 function updateMicUi() {
-  micBtn.textContent = mic.running ? 'Stopp' : 'Mikrofon starten';
+  micBtn.textContent = mic.running ? 'Mikro aus' : 'Mikro an';
   micBtn.classList.toggle('live', mic.running);
   if (!mic.running) {
     $('dbgState').textContent = 'Mikrofon aus';
@@ -288,17 +486,17 @@ function onTrackerEvent(e: TrackerEvent) {
   if (songView.active) {
     // im Liedmodus zählen nur eindeutig erkannte Töne; unklare werden ignoriert
     // Zeitpunkt des Anschlags (nicht der Erkennung), abzüglich der Mikrofon-Verzögerung des Geräts
-    if (e.type === 'note') songView.onPlayed(freqToNote(e.freq, settings.a4).midi, e.onsetT - settings.micLatencyMs);
+    if (e.type === 'note') songView.onPlayed(freqToNote(e.freq, settings.a4).midi, e.onsetT - settings.micLatencyMs, true);
     return;
   }
-  if (performance.now() < muteUntil) return; // eigener Rückmelde-Ton
+  if (performance.now() < muteUntil) return; // eigener Ton der App
   // Nachklang der vorigen, richtig gespielten Taste: nicht werten, auf den nächsten Anschlag warten
   if (e.type === 'unclear') {
     if (prevSolved !== null && performance.now() - taskShownAt < 1500) return;
     return answer(null);
   }
   const n = freqToNote(e.freq, settings.a4);
-  if (phase !== 'advancing' && n.midi === prevSolved && n.midi !== task.midi) {
+  if (phase !== 'advancing' && ex() !== 'ear' && n.midi === prevSolved && n.midi !== target()) {
     $('hint').textContent = `${germanName(n.midi)} klingt noch nach – nicht gewertet.`;
     return;
   }
@@ -396,7 +594,29 @@ $<HTMLInputElement>('ownFile').onchange = async (ev) => {
     }
     return;
   }
-  const { added, errors } = importOwn(new TextDecoder().decode(buf));
+  const fallback = file.name.replace(/\.(musicxml|mxl|xml)$/i, '').replace(/[_-]+/g, ' ').trim() || 'Lied';
+  let text = '';
+  try {
+    text = isZip(buf) ? await mxlToXml(buf) : new TextDecoder().decode(buf);
+  } catch (e) {
+    $('ownIoMsg').textContent = (e as Error).message;
+    return;
+  }
+  if (/<score-(partwise|timewise)[\s>]/.test(text.slice(0, 5000)) || isZip(buf)) {
+    try {
+      const { def, notes } = musicXmlToSong(text, fallback);
+      const err = validateDef({ ...def, id: 'neu' });
+      if (err) throw new Error(err);
+      const saved = upsertOwn(def);
+      $('ownIoMsg').textContent = `Geladen: ${saved.title}. ${notes.join(' ')}`;
+      setView('songs');
+      songView.selectId(`own:${saved.id}`);
+    } catch (e) {
+      $('ownIoMsg').textContent = `MusicXML-Datei konnte nicht gelesen werden: ${(e as Error).message}`;
+    }
+    return;
+  }
+  const { added, errors } = importOwn(text);
   $('ownIoMsg').textContent =
     (added.length ? `Geladen: ${added.map((d) => d.title).join(', ')}. ` : '') + (errors.length ? `Probleme: ${errors.join(' · ')}` : '');
   if (added.length) {
@@ -408,6 +628,8 @@ $('statsReset').onclick = () => {
   if (!confirm('Alle Rekorde und Zähler löschen?')) return;
   stats = emptyStats();
   saveStats(stats);
+  noteStats = {};
+  saveNoteStats(noteStats);
   renderStats();
   renderSettings();
 };
@@ -447,6 +669,32 @@ $('calStart').onclick = () => {
 // ---------- Ansicht: Notenlesen / Lieder ----------
 
 const songView = new SongView(keyboard);
+songView.onActivity = touchPractice;
+
+// ---------- Fortschritt: Tagesziel, Kalender, Lieder, Problemnoten ----------
+
+const progDlg = $<HTMLDialogElement>('progressDlg');
+function showProgress() {
+  renderProgress($('progressBody'), {
+    practice,
+    today: new Date(),
+    songs: songView.progressRows(),
+    weak: weakest(noteStats, 6).map((w) => `${germanName(w.midi)} (${w.clef === 'treble' ? 'Violin' : 'Bass'})`),
+    onGoal: (min) => {
+      practice = { ...practice, goalMin: min };
+      savePractice(practice);
+      renderGoal();
+      showProgress();
+    },
+  });
+}
+$('goalBtn').onclick = () => {
+  showProgress();
+  progDlg.showModal();
+};
+$('progressClose').onclick = () => progDlg.close();
+initInstall($<HTMLButtonElement>('installBtn'), $('installNote'));
+
 
 function setView(v: 'read' | 'songs') {
   settings.view = v;
@@ -476,6 +724,9 @@ document.querySelectorAll<HTMLButtonElement>('[data-view]').forEach((b) => {
   levelSel.value = settings.level;
   namesBox.checked = settings.showNames;
   renderStats();
+  renderGoal();
+  applyExercise();
+  renderSprint();
   updateFsUi();
   renderSettings();
   updateThresholdMarker();

@@ -264,3 +264,41 @@ body.view-songs .songs + .kbd-wrap { margin: 0 0.5rem; padding: 0; }
 .sheet-playhead { position: absolute; left: 0; top: 0; width: 14px; margin-left: -7px; border-radius: 7px; background: var(--accent); opacity: 0.18; pointer-events: none; will-change: transform; }
 .song-stage.sheet-mode canvas { pointer-events: none; }
 .song-bar button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* Übungsarten, Tagesziel, Fortschritt */
+.bar .goal { white-space: nowrap; font-variant-numeric: tabular-nums; padding: 0.4em 0.7em; }
+.bar .goal.reached { background: var(--ok); border-color: var(--ok); color: #fff; }
+.bar .goal.record { animation: pop 0.9s ease-out; }
+.bar #exercise { max-width: 170px; }
+.sprint { display: flex; align-items: baseline; gap: 0.9rem; margin-bottom: 0.7rem; flex-wrap: wrap; }
+.sprint b { font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+.sprint button { margin-left: auto; align-self: center; }
+#earPlay { min-height: 44px; }
+dialog.wide-dlg { width: min(760px, 94vw); }
+.goal-row { display: flex; align-items: center; gap: 0.6rem 1.4rem; flex-wrap: wrap; margin-bottom: 0.8rem; }
+.goal-big { font-size: 1.15rem; }
+.goal-big b { font-size: 1.8rem; }
+.goal-big.reached b { color: var(--ok); }
+.goal-row .field { margin: 0 0 0 auto; }
+table.cal { border-collapse: separate; border-spacing: 4px; width: 100%; table-layout: fixed; }
+table.cal th { font-weight: 500; font-size: 0.8rem; color: var(--muted); }
+table.cal td { background: var(--soft); border-radius: 8px; text-align: center; padding: 0.25rem 0; line-height: 1.15; }
+table.cal td .cd { display: block; font-size: 0.75rem; color: var(--muted); }
+table.cal td .cm { display: block; font-weight: 600; font-variant-numeric: tabular-nums; }
+table.cal td.some { background: var(--warnbg); }
+table.cal td.reached { background: var(--okbg); }
+table.cal td.reached .cm { color: var(--ok); }
+table.cal td.today { outline: 2px solid var(--accent); }
+table.cal td.future { opacity: 0.35; }
+table.prog { width: 100%; border-collapse: collapse; }
+table.prog th { text-align: left; font-weight: 500; font-size: 0.8rem; color: var(--muted); padding: 0.2rem 0.4rem; }
+table.prog td { padding: 0.35rem 0.4rem; border-top: 1px solid var(--line); vertical-align: top; }
+table.prog .ph { display: inline-block; margin-right: 0.9rem; white-space: nowrap; }
+table.prog .stars { color: var(--warn); }
+.song-bar button:disabled { opacity: 0.35; }
+/* Kopfzeile auf dem Tablet (1280 px) einzeilig halten */
+@media (max-width: 1500px) { .bar h1 { display: none; } }
+.bar { gap: 0.5rem; }
+.bar #exercise { max-width: 155px; }
+.bar #level { max-width: 185px; }
+.bar .spacer { min-width: 0; }

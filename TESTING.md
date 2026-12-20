@@ -91,5 +91,10 @@ Nicht simulierbar: echtes Tablet-Mikrofon, Silk, Raumakustik, echtes Klavier.
 12g. **Notenblatt auf dem Tablet:** Noten groß genug? Läuft der Positionsbalken flüssig, blättert es rechtzeitig?
 12h. **Rückmelde-Ton mit Mikrofon:** Löst der eigene Ton der App eine falsche Wertung aus? (Soll nicht; 0,5 s Pause.)
 12i. **Bildschirm anlassen:** Bleibt der Bildschirm in Silk an? Steht unter ⚙︎ „nicht unterstützt“?
+12j. **Gehörtraining mit Mikrofon:** Wird der vorgespielte Ton der App fälschlich als Antwort gewertet? (Soll nicht; 1,5 s Pause.)
+12k. **Begleitung mit Mikrofon:** Erzeugt die mitspielende Hand aus dem Lautsprecher „Daneben“-Meldungen? Mit Kopfhörer besser?
+12l. **Tempo-Challenge:** Kommt die nächste Note schnell genug, zählt der Rekord?
+12m. **Installieren:** Bietet Silk „Zum Startbildschirm hinzufügen“ an? Startet die App danach ohne Internet?
+12n. **MusicXML/MXL:** Lässt sich eine Datei aus MuseScore laden (auch .mxl)? Stimmen Hände, Tonart und Auftakt?
 13. Kommt oft „Nicht eindeutig“ bei sauber gespielten Tönen? Dann sind die Stabilitätskriterien für dein Klavier zu
    streng (`src/audio/tracker.ts`: 5 Fenster innerhalb ±15 Cent, Drift max. 50 Cent) – Rückmeldung genügt.

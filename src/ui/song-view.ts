@@ -1,6 +1,23 @@
 // Liedmodus-Ansicht: fallende Balken über der Klaviatur (Canvas), Wartemodus.
 import { germanPitchName } from '../notes';
-import { CLASSICS, FlowSession, GRADE_TEXT, SONGS, SongSession, notesForHand, type Grade, type HandChoice, type Song } from '../songs';
+import {
+  CLASSICS,
+  FlowSession,
+  GRADE_TEXT,
+  SIGHT_KINDS,
+  SONGS,
+  SongSession,
+  barCount,
+  notesForHand,
+  sightSong,
+  sliceSong,
+  type Grade,
+  type HandChoice,
+  type SightKind,
+  type Song,
+} from '../songs';
+import { dayKey } from '../stats';
+import type { SongRow } from './progress';
 import { defToSong, deleteOwn, loadOwn, upsertOwn, validateDef, type OwnSongDef } from '../own-songs';
 import type { Keyboard } from './keyboard';
 import { synth } from '../audio/synth';
@@ -10,6 +27,24 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 const BEST_KEY = 'learn-piano.songs.v1';
 const WAIT_KEY = 'learn-piano.songwait.v1';
 const SHEET_KEY = 'learn-piano.songsheet.v1';
+const ACCOMP_KEY = 'learn-piano.accomp.v1';
+const LOG_KEY = 'learn-piano.songlog.v1';
+type SongLog = Record<string, { last: string; n: number }>;
+
+function loadLog(): SongLog {
+  try {
+    return JSON.parse(localStorage.getItem(LOG_KEY) || '{}');
+  } catch {
+    return {};
+  }
+}
+const store = (key: string, value: string) => {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    /* ignorieren */
+  }
+};
 const GRADE_COLOR: Record<Grade | 'wrong', string> = {
   perfect: '--ok',
   good: '--accent',
@@ -43,7 +78,18 @@ export class SongView {
   private clock = { t: 0, pos: 0 }; // Zuordnung Zeit → Liedposition (für Zeitstempel vom Mikrofon)
   private popups: { midi: number; text: string; color: string; t0: number }[] = [];
   private announcedMissed = new Set<number>();
-  private song: Song = SONGS[0];
+  private base: Song = SONGS[0]; // gewähltes Lied
+  private song: Song = SONGS[0]; // gespieltes Lied (ggf. nur ein Abschnitt)
+  private range: { from: number; to: number } | null = null;
+  private loopRepeat = true;
+  private loopAuto = false;
+  private loopTimer = 0;
+  private accomp = localStorage.getItem(ACCOMP_KEY) === '1';
+  private accUntil = new Map<number, [number, number]>(); // Begleittöne: klingen von … bis (ms)
+  private sight: Partial<Record<string, Song>> = {};
+  private log = loadLog();
+  /** wird bei jedem gespielten Ton aufgerufen (Übungszeit) */
+  onActivity: () => void = () => {};
   private playing = false;
   private raf = 0;
   private last = 0;
@@ -88,12 +134,73 @@ export class SongView {
     this.applySheetMode();
     $('songListen').onclick = () => (this.demo && this.playing ? this.reset() : this.listen());
     $('songRestart').onclick = () => {
-      this.reset();
+      if (this.base.id.startsWith('sight:')) {
+        delete this.sight[this.base.id]; // Blattspiel: neues Stück würfeln
+        this.selectId(this.base.id);
+      } else this.reset();
       this.start();
     };
+    $('songAccomp').onclick = () => {
+      this.accomp = !this.accomp;
+      store(ACCOMP_KEY, this.accomp ? '1' : '0');
+      this.reset();
+    };
+    this.initLoop();
     window.addEventListener('resize', () => this.active && this.draw());
     this.initOwnForm();
     this.select();
+  }
+
+  private initLoop() {
+    const dlg = $<HTMLDialogElement>('loopDlg');
+    const from = $<HTMLInputElement>('loopFrom');
+    const to = $<HTMLInputElement>('loopTo');
+    $('songLoop').onclick = () => {
+      clearTimeout(this.loopTimer);
+      const n = barCount(this.base);
+      from.max = to.max = String(n);
+      from.value = String(this.range?.from ?? 1);
+      to.value = String(this.range?.to ?? Math.min(n, 4));
+      $<HTMLInputElement>('loopRepeat').checked = this.loopRepeat;
+      $<HTMLInputElement>('loopAuto').checked = this.loopAuto;
+      $('loopInfo').textContent = `Das Lied hat ${n} Takte.`;
+      dlg.showModal();
+    };
+    $('loopCancel').onclick = () => dlg.close();
+    $('loopOff').onclick = () => {
+      this.range = null;
+      dlg.close();
+      this.reset();
+    };
+    $('loopOk').onclick = () => {
+      const n = barCount(this.base);
+      const f = Math.max(1, Math.min(n, Math.round(Number(from.value)) || 1));
+      const t = Math.max(f, Math.min(n, Math.round(Number(to.value)) || f));
+      this.range = f === 1 && t === n ? null : { from: f, to: t };
+      this.loopRepeat = $<HTMLInputElement>('loopRepeat').checked;
+      this.loopAuto = $<HTMLInputElement>('loopAuto').checked;
+      dlg.close();
+      this.reset();
+    };
+  }
+
+  /** Liedfortschritt für den Fortschritts-Dialog: alle Lieder mit Ergebnis, zuletzt geübte zuerst. */
+  progressRows(): SongRow[] {
+    const label = { right: 'rechts', left: 'links', both: 'beide' } as const;
+    return this.allSongs()
+      .map((s) => {
+        const hands = (['right', 'left', 'both'] as const)
+          .map((h) => ({
+            label: label[h],
+            stars: Math.max(this.best[`${s.id}/${h}`] ?? 0, this.best[`${s.id}/${h}/warten`] ?? 0),
+            pct: this.best[`${s.id}/${h}%`] ?? null,
+          }))
+          .filter((h) => h.stars > 0);
+        const l = this.log[s.id];
+        return { title: s.title, hands, last: l?.last ?? null, count: l?.n ?? 0 };
+      })
+      .filter((r) => r.hands.length || r.last)
+      .sort((a, b) => (b.last ?? '').localeCompare(a.last ?? ''));
   }
 
   private initOwnForm() {
@@ -119,7 +226,7 @@ export class SongView {
       dlg.showModal();
     };
     $('ownNew').onclick = () => open();
-    $('ownEdit').onclick = () => open(loadOwn().find((d) => `own:${d.id}` === this.song.id));
+    $('ownEdit').onclick = () => open(loadOwn().find((d) => `own:${d.id}` === this.base.id));
     $('ownCancel').onclick = () => dlg.close();
     $('ownSave').onclick = () => {
       const old = loadOwn().find((x) => x.id === editId);
@@ -143,14 +250,18 @@ export class SongView {
       this.selectId(`own:${saved.id}`);
     };
     $('ownDelete').onclick = () => {
-      if (!this.song.own || !confirm(`„${this.song.title}“ von diesem Gerät löschen?`)) return;
-      deleteOwn(this.song.id.slice(4));
+      if (!this.base.own || !confirm(`„${this.base.title}“ von diesem Gerät löschen?`)) return;
+      deleteOwn(this.base.id.slice(4));
       this.selectId(SONGS[0].id);
     };
   }
 
   private allSongs(): Song[] {
-    return [...SONGS, ...CLASSICS, ...loadOwn().map(defToSong)];
+    return [...SONGS, ...CLASSICS, ...this.sightSongs(), ...loadOwn().map(defToSong)];
+  }
+
+  private sightSongs(): Song[] {
+    return (Object.keys(SIGHT_KINDS) as SightKind[]).map((k) => (this.sight[`sight:${k}`] ??= sightSong(k)));
   }
 
   private fillSongs() {
@@ -164,9 +275,10 @@ export class SongView {
     this.songSel.innerHTML =
       `<optgroup label="Lieder">${SONGS.map(opt).join('')}</optgroup>` +
       `<optgroup label="Klassik">${CLASSICS.map(opt).join('')}</optgroup>` +
+      `<optgroup label="Blattspiel (jedes Mal neu)">${this.sightSongs().map(opt).join('')}</optgroup>` +
       (own.length ? `<optgroup label="Eigene Lieder (nur auf diesem Gerät)">${own.map(opt).join('')}</optgroup>` : '');
-    this.songSel.value = this.song.id;
-    if (this.songSel.value !== this.song.id) this.songSel.value = SONGS[0].id;
+    this.songSel.value = this.base.id;
+    if (this.songSel.value !== this.base.id) this.songSel.value = SONGS[0].id;
   }
 
   private get hand(): HandChoice {
@@ -193,9 +305,15 @@ export class SongView {
   }
 
   private select() {
-    this.song = this.allSongs().find((s) => s.id === this.songSel.value) ?? SONGS[0];
-    $('ownDelete').hidden = !this.song.own;
-    $('ownEdit').hidden = !this.song.own;
+    this.base = this.allSongs().find((s) => s.id === this.songSel.value) ?? SONGS[0];
+    this.song = this.base;
+    this.range = null;
+    $('ownDelete').hidden = !this.base.own;
+    $('ownEdit').hidden = !this.base.own;
+    if (this.base.id.startsWith('sight:') && !this.sheetMode) {
+      this.sheetMode = true; // Blattspiel heißt: vom Notenblatt spielen
+      this.applySheetMode();
+    }
     this.fillHands();
     this.tempo.value = String(this.song.bpm);
     $('tempoVal').textContent = this.tempo.value;
@@ -209,6 +327,15 @@ export class SongView {
     this.synth.stopAll();
     this.listenBtn(false);
     this.clearTarget();
+    clearTimeout(this.loopTimer);
+    this.accUntil.clear();
+    this.song = this.range ? sliceSong(this.base, this.range.from, this.range.to) : this.base;
+    const loopBtn = $('songLoop');
+    loopBtn.setAttribute('aria-pressed', String(!!this.range));
+    loopBtn.title = this.range ? `Abschnitt: Takt ${this.range.from}–${this.range.to} (ändern)` : 'Abschnitt üben (Takte wiederholen)';
+    const accBtn = $<HTMLButtonElement>('songAccomp');
+    accBtn.disabled = !this.accompPossible;
+    accBtn.setAttribute('aria-pressed', String(this.accomp && this.accompPossible));
     const notes = notesForHand(this.song, this.hand);
     this.session = this.waitBox.checked ? new SongSession(notes) : new FlowSession(notes);
     this.popups = [];
@@ -218,7 +345,7 @@ export class SongView {
     const handText = { right: 'Rechte Hand', left: 'Linke Hand', both: 'Beide Hände' }[this.hand];
     this.overlay.innerHTML = `<b>${esc(this.song.title)}</b>${
       this.song.info ? `<span class="small">${esc(this.song.info)}</span>` : ''
-    }<span>${handText} · ${this.session.total} Töne · ${this.song.meter ?? `${this.song.beatsPerBar}/4`}${
+    }<span>${handText}${this.range ? ` · Takt ${this.range.from}–${this.range.to}${this.loopRepeat ? ' in Schleife' : ''}` : ''} · ${this.session.total} Töne · ${this.song.meter ?? `${this.song.beatsPerBar}/4`}${
       b ? ` · Bestes: ${starText(b)}` : ''
     }</span><span class="small">${
       this.waitBox.checked
@@ -226,9 +353,32 @@ export class SongView {
         : 'Tippe „Start“. Das Lied läuft durch – spiel jeden Ton, wenn sein Balken die Klaviatur erreicht.'
     } „▶“ spielt es dir erst vor.${
       this.song.twoHands ? ' Blau = rechte Hand, lila = linke Hand.' : ''
-    }</span>`;
+    }${this.accompOn ? ' Die andere Hand spielt als Begleitung mit (am besten mit Kopfhörer).' : ''}</span>`;
     this.updateStatus();
     this.draw();
+  }
+
+  private get accompPossible() {
+    return this.song.twoHands && this.hand !== 'both';
+  }
+  private get accompOn() {
+    return this.accomp && this.accompPossible;
+  }
+
+  /** Begleitung: die Töne der anderen Hand kurz vor ihrem Beginn einplanen. */
+  private accompStep() {
+    const s = this.session!;
+    const spb = 60 / this.bpm;
+    const look = 0.12 / spb;
+    s.notes.forEach((n, i) => {
+      if (n.required || this.sounded.has(i) || n.start > s.pos + look) return;
+      this.sounded.add(i);
+      if (n.start + n.dur < s.pos) return;
+      const delay = Math.max(0, (n.start - s.pos) * spb);
+      this.synth.note(n.midi, this.synth.now + delay, n.dur * spb * 0.95, 0.5);
+      const t0 = performance.now() + delay * 1000;
+      this.accUntil.set(n.midi, [t0, t0 + n.dur * spb * 1000 + 350]);
+    });
   }
 
   show() {
@@ -239,6 +389,7 @@ export class SongView {
   hide() {
     this.active = false;
     this.pause();
+    clearTimeout(this.loopTimer);
     this.clearTarget();
   }
 
@@ -285,6 +436,8 @@ export class SongView {
   }
 
   private start() {
+    clearTimeout(this.loopTimer);
+    if (this.accompOn) this.synth.ensure(); // AudioContext im Tipp-Ereignis anlegen
     if (this.demo && this.session?.finished) return this.listen();
     if (!this.session || this.session.finished) this.reset();
     this.overlay.hidden = true;
@@ -298,7 +451,7 @@ export class SongView {
 
   private pause() {
     this.playing = false;
-    if (this.demo) this.synth.stopAll();
+    if (this.demo || this.accompOn) this.synth.stopAll();
     cancelAnimationFrame(this.raf);
     $('songStart').textContent = 'Start';
   }
@@ -316,6 +469,7 @@ export class SongView {
       this.raf = requestAnimationFrame(this.loop);
       return;
     }
+    if (this.accompOn) this.accompStep();
     if (this.session instanceof FlowSession) {
       for (const [i, r] of this.session.results) {
         if (r.grade === 'missed' && !this.announcedMissed.has(i)) {
@@ -362,8 +516,15 @@ export class SongView {
   }
 
   /** Gespielter Ton (Mikrofon oder Bildschirmtaste); t = Anschlagzeit (performance.now()-Zeit). */
-  onPlayed(midi: number, t: number = performance.now()) {
+  onPlayed(midi: number, t: number = performance.now(), fromMic = false) {
     if (!this.session || this.demo) return; // beim Vorspielen nicht werten (Mikrofon hört den Lautsprecher)
+    if (fromMic && this.accompOn) {
+      // das Mikrofon hört auch die Begleitung aus dem Lautsprecher: deren Töne nicht als gespielt werten
+      const a = this.accUntil.get(midi);
+      const now = performance.now();
+      if (a && now >= a[0] && now <= a[1] && !this.session.currentNotes.some((n) => n.midi === midi)) return;
+    }
+    if (this.playing || !(this.session instanceof FlowSession)) this.onActivity();
     if (this.session instanceof FlowSession) {
       if (!this.playing) return; // im Durchlauf startet nur „Start“ das Lied
       const r = this.session.play(midi, this.posAt(t), this.bpm);
@@ -413,6 +574,9 @@ export class SongView {
     const flow = ses instanceof FlowSession;
     const key = `${this.song.id}/${this.hand}${flow ? '' : '/warten'}`;
     const prev = this.best[key] ?? 0;
+    this.log[this.base.id] = { last: dayKey(new Date()), n: (this.log[this.base.id]?.n ?? 0) + 1 };
+    store(LOG_KEY, JSON.stringify(this.log));
+    if (this.range) return this.finishRange(ses);
     if (stars > prev) {
       this.best[key] = stars;
       try {
@@ -449,6 +613,31 @@ export class SongView {
       ses.misses === 0 ? 'Ohne Fehler!' : `${ses.misses} Fehler`
     }${stars > prev && prev > 0 ? ' · Neuer Bestwert!' : ''}</span><span class="small">„Neu“ spielt das Lied noch einmal.</span>`;
     this.draw();
+  }
+
+  /** Abschnitt fertig: kurz das Ergebnis zeigen, in der Schleife von vorn (ggf. etwas schneller). */
+  private finishRange(ses: SongSession | FlowSession) {
+    const flow = ses instanceof FlowSession;
+    const clean = flow ? ses.score() >= 90 : ses.misses === 0;
+    const result = flow ? `Exaktheit ${ses.score()} %` : ses.misses === 0 ? 'Ohne Fehler!' : `${ses.misses} Fehler`;
+    let faster = '';
+    if (this.loopAuto && clean && this.bpm < Number(this.tempo.max)) {
+      this.tempo.value = String(Math.min(Number(this.tempo.max), this.bpm + 5));
+      $('tempoVal').textContent = this.tempo.value;
+      faster = ` · Tempo jetzt ${this.tempo.value}`;
+    }
+    const r = this.range!;
+    this.overlay.hidden = false;
+    this.overlay.innerHTML = `<b>Takt ${r.from}–${r.to}: ${result}</b><span>${clean ? 'Sauber!' : 'Gleich nochmal.'}${faster}</span><span class="small">${
+      this.loopRepeat ? 'Es geht gleich von vorn los – „⟲“ ändert oder beendet die Schleife.' : '„Neu“ spielt den Abschnitt noch einmal, „⟲“ ändert ihn.'
+    }</span>`;
+    this.draw();
+    if (this.loopRepeat) {
+      this.loopTimer = window.setTimeout(() => {
+        this.reset();
+        this.start();
+      }, 1500);
+    }
   }
 
   private updateStatus() {

@@ -585,3 +585,83 @@ export class FlowSession {
     return s >= 90 ? 3 : s >= 70 ? 2 : 1;
   }
 }
+
+// ---------- Abschnitte (Takte) ----------
+
+/** Anzahl Takte des Lieds */
+export const barCount = (s: Song) => Math.max(1, Math.ceil(Math.max(0, ...s.notes.map((n) => n.start + n.dur)) / s.beatsPerBar - 1e-6));
+
+/** Ausschnitt der Takte from…to (ab 1, einschließlich) als eigenes Lied; Töne, die vorher beginnen, entfallen. */
+export function sliceSong(s: Song, from: number, to: number): Song {
+  const total = barCount(s);
+  const f = Math.max(1, Math.min(total, Math.round(from)));
+  const t = Math.max(f, Math.min(total, Math.round(to)));
+  if (f === 1 && t === total) return s;
+  const a = (f - 1) * s.beatsPerBar;
+  const b = t * s.beatsPerBar;
+  const notes = s.notes
+    .filter((n) => n.start >= a - 1e-6 && n.start < b - 1e-6)
+    .map((n) => ({ ...n, start: n.start - a, dur: Math.min(n.dur, b - n.start) }));
+  return { ...s, id: `${s.id}@${f}-${t}`, notes };
+}
+
+// ---------- Blattspiel: zufällige kurze Stücke ----------
+
+export type SightKind = 'five' | 'octave' | 'wide' | 'both';
+export const SIGHT_KINDS: Record<SightKind, string> = {
+  five: 'Blattspiel: Fünf-Finger-Lage',
+  octave: 'Blattspiel: Oktave',
+  wide: 'Blattspiel: Klangraum 2',
+  both: 'Blattspiel: beide Hände',
+};
+
+const RHYTHMS: Record<'easy' | 'mid' | 'hard', number[][]> = {
+  easy: [[1, 1, 1, 1], [2, 1, 1], [1, 1, 2], [2, 2], [1, 1, 1, 1]],
+  mid: [[1, 0.5, 0.5, 1, 1], [0.5, 0.5, 1, 2], [1, 1, 0.5, 0.5, 1], [3, 1]],
+  hard: [[1.5, 0.5, 1, 1], [1, 1, 1.5, 0.5], [0.5, 0.5, 0.5, 0.5, 2]],
+};
+
+/** Zufälliges achttaktiges Stück im 4/4-Takt aus Stammtönen: meist Schritte, Schluss auf C. */
+export function sightSong(kind: SightKind, rnd: () => number = Math.random): Song {
+  const level: Level = kind === 'both' ? 'octave' : kind;
+  const [lo, hi] = { five: [60, 67], octave: [60, 72], wide: [60, 77] }[level];
+  const pool: number[] = [];
+  for (let m = lo; m <= hi; m++) if ([0, 2, 4, 5, 7, 9, 11].includes(m % 12)) pool.push(m);
+  const rhythms = [...RHYTHMS.easy, ...(level !== 'five' ? RHYTHMS.mid : []), ...(level === 'wide' ? RHYTHMS.hard : [])];
+  const pick = <T>(xs: T[]) => xs[Math.floor(rnd() * xs.length)];
+  const BARS = 8;
+  const notes: SongNote[] = [];
+  let i = pool.indexOf(pick([60, 64, 67]));
+  let t = 0;
+  for (let bar = 0; bar < BARS - 1; bar++) {
+    for (const dur of pick(rhythms)) {
+      notes.push({ midi: pool[i], start: t, dur, hand: 'right', alt: 0 });
+      t += dur;
+      const r = rnd();
+      let step = r < 0.1 ? 0 : r < 0.4 ? 1 : r < 0.7 ? -1 : r < 0.85 ? 2 : -2;
+      if (i + step < 0 || i + step >= pool.length) step = -step;
+      i = Math.max(0, Math.min(pool.length - 1, i + step));
+    }
+  }
+  // Schluss: ganzes C (das nähere)
+  const end = pool.includes(72) && pool[i] >= 67 ? 72 : 60;
+  notes.push({ midi: end, start: t, dur: 4, hand: 'right', alt: 0 });
+  if (kind === 'both') {
+    for (let bar = 0; bar < BARS; bar++) {
+      const edge = bar === 0 || bar === BARS - 1;
+      if (edge || rnd() < 0.5) notes.push({ midi: edge ? 48 : pick([48, 53, 55]), start: bar * 4, dur: 4, hand: 'left', alt: 0 });
+      else for (const k of [0, 2]) notes.push({ midi: pick([48, 52, 53, 55]), start: bar * 4 + k, dur: 2, hand: 'left', alt: 0 });
+    }
+  }
+  notes.sort((a, b) => a.start - b.start || (a.hand === b.hand ? 0 : a.hand === 'left' ? -1 : 1));
+  return {
+    id: `sight:${kind}`,
+    title: SIGHT_KINDS[kind],
+    level,
+    bpm: 70,
+    beatsPerBar: 4,
+    twoHands: kind === 'both',
+    notes,
+    info: 'Zufällig erzeugt – „Neu“ würfelt ein neues Stück.',
+  };
+}

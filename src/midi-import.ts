@@ -100,8 +100,8 @@ const NAT: Record<number, string> = { 0: 'C', 2: 'D', 4: 'E', 5: 'F', 7: 'G', 9:
 const SHARP: Record<number, string> = { 1: 'Cis', 3: 'Dis', 6: 'Fis', 8: 'Gis', 10: 'Ais' };
 const FLAT: Record<number, string> = { 1: 'Des', 3: 'Es', 6: 'Ges', 8: 'As', 10: 'B' };
 const FLAT_ORDER = [10, 3, 8, 1, 6]; // B Es As Des Ges
-const MAJOR = ['Cb', 'Gb', 'Db', 'Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#'];
-const MINOR = ['Abm', 'Ebm', 'Bbm', 'Fm', 'Cm', 'Gm', 'Dm', 'Am', 'Em', 'Bm', 'F#m', 'C#m', 'G#m', 'D#m', 'A#m'];
+export const MAJOR_KEYS = ['Cb', 'Gb', 'Db', 'Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#'];
+export const MINOR_KEYS = ['Abm', 'Ebm', 'Bbm', 'Fm', 'Cm', 'Gm', 'Dm', 'Am', 'Em', 'Bm', 'F#m', 'C#m', 'G#m', 'D#m', 'A#m'];
 
 /** Schreibweise der schwarzen Tasten nach Tonart: in ♭-Tonarten die ♭ der Tonart (und das nächste), sonst ♯; B statt Ais bei wenigen ♯. */
 function spelling(sf: number): Record<number, string> {
@@ -212,7 +212,7 @@ export function midiToSong(data: MidiData, title: string): MidiImport {
       bpm,
       beatsPerBar,
       meter: `${ts.num}/${ts.den}`,
-      key: (ks.minor ? MINOR : MAJOR)[ks.sf + 7] ?? 'C',
+      key: (ks.minor ? MINOR_KEYS : MAJOR_KEYS)[ks.sf + 7] ?? 'C',
       right: r,
       left: l,
     },

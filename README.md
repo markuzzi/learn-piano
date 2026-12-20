@@ -44,6 +44,30 @@ Bildschirmklaviatur antippen.
 7. Unten rechts die Testanzeige: Pegel (roter Strich = Schwelle), Hz, erkannte Note mit Cent-Abweichung.
    Abschaltbar unter ⚙︎.
 
+### Übungsarten im Notenlesen (Auswahl in der Kopfzeile)
+
+- **Noten lesen:** eine zufällige Note der gewählten Stufe.
+- **Problemnoten:** dieselben Noten, aber die mit vielen Fehlern oder langer Antwortzeit kommen häufiger. Die Statistik
+  entsteht in allen Einzelnoten-Übungen (letzte ca. 20 Versuche je Note) und steht im Fortschritts-Dialog.
+- **Tempo-Challenge:** 60 Sekunden, so viele Noten wie möglich; die Zeit läuft ab dem ersten Ton oder „Los“.
+  Rekord je Stufe, Schlüssel und Namenshilfe.
+- **Vorzeichen ♯ ♭:** auch schwarze Tasten, als erhöhter oder erniedrigter Ton notiert (Fis/Ges, B/Ais …).
+- **Intervalle:** zwei Noten nacheinander spielen; der Intervallname (Terz aufwärts …) wird angezeigt.
+- **Gehörtraining:** „Ton hören“ spielt einen Ton der Stufe, du suchst ihn auf dem Klavier; nach einem Fehlversuch
+  sagt die App „zu tief“ oder „zu hoch“. Während die App spielt, hört das Mikrofon weg.
+
+### Tagesziel und Fortschritt (Knopf „x/10 min“ in der Kopfzeile)
+
+Gezählt wird die Zeit, in der wirklich gespielt wird (Pausen über 45 s zählen nicht). Der Dialog zeigt Tagesziel
+(5–60 min), Tage in Folge, einen Kalender der letzten fünf Wochen, je Lied und Hand das beste Ergebnis (Sterne,
+Exaktheit) mit „zuletzt geübt“ und die aktuellen Problemnoten. Alles liegt nur im localStorage dieses Geräts.
+
+### Als App installieren (PWA)
+
+Im Browser-Menü „Zum Startbildschirm hinzufügen“ bzw. „App installieren“ (wo der Browser es anbietet, erscheint
+unter ⚙︎ ein Knopf). Ein Service Worker (`sw.js`, beim Build erzeugt) legt alle Dateien in den Cache; danach startet
+die App auch ohne Internet. Updates kommen beim nächsten Start mit Netz.
+
 ### Lieder (Tab „Lieder“)
 
 Farbige Balken mit dem Notennamen fallen auf die Klaviatur zu; die Zieltasten leuchten. Standardmäßig **läuft das
@@ -95,6 +119,21 @@ direkt; der Teil nach `#` wird vom Browser nie an einen Server gesendet.
 eigenen Lieder als `klavier-lieder-DATUM.json` herunter. Die Datei per Bluetooth („Teilen → Bluetooth“) oder mit
 einer App wie LocalSend aufs Tablet schicken, dort ⚙︎ → „Laden (Datei) …“ und die Datei auswählen (meist im Ordner
 *Download* oder *Bluetooth*). Eine Textdatei mit `#lied=`-Links wird ebenfalls gelesen. Gleichnamige Lieder werden ersetzt.
+
+**Abschnitt üben (⟲):** Takte von–bis wählen; mit „Wiederholen“ läuft der Abschnitt in Schleife, auf Wunsch wird
+das Tempo nach jedem sauberen Durchgang (ohne Fehler bzw. Exaktheit ≥ 90 %) um 5 erhöht. Abschnitte ändern keine Bestwerte.
+
+**Begleitung (♪):** Bei zweihändigen Liedern und einer einzelnen Hand spielt die App die andere Hand leise mit.
+Das Mikrofon hört den Lautsprecher mit; Töne, die gerade als Begleitung klingen, werden deshalb nicht als gespielt
+gewertet. Am zuverlässigsten mit Kopfhörer.
+
+**Blattspiel:** Vier Einträge in der Liedliste erzeugen zufällige achttaktige Stücke aus Stammtönen (drei Stufen und
+beide Hände). „Neu“ würfelt ein neues Stück; das Notenblatt wird dabei eingeschaltet.
+
+**MusicXML-Import:** „Laden (Datei) …“ liest auch `.musicxml`/`.xml` und komprimierte `.mxl` (z. B. aus MuseScore):
+Tonhöhen in der notierten Schreibweise, Hände nach System 1/2, Taktart, Tonart, Tempo, Haltebögen und Auftakt.
+Akkorde und Mehrstimmigkeit werden auf einen Ton je Hand gekürzt, Vorschläge entfallen, Wiederholungen werden nicht
+ausgeschrieben. `.mxl` braucht einen Browser mit `DecompressionStream`; sonst unkomprimiert speichern.
 
 **MIDI-Import:** ⚙︎ → „Laden (Datei) …“ liest auch `.mid`-Dateien (z. B. gemeinfreie Stücke von mutopiaproject.org) und
 legt sie als eigenes Lied an – rein im Browser, nichts wird hochgeladen. Akkorde werden auf einen Ton je Hand reduziert

@@ -1,6 +1,7 @@
 // Lokale Einstellungen (nur localStorage, nichts verlässt das Gerät).
 import { DEFAULT_A4, type Level, type Mode } from './notes';
 import { DEFAULT_TRACKER } from './audio/tracker';
+import type { Exercise } from './exercises';
 
 export type ThemePref = 'auto' | 'light' | 'dark';
 
@@ -18,6 +19,7 @@ export interface Settings {
   feedbackSound: boolean; // kurzer Ton bei richtig/falsch im Notenlesen (standardmäßig aus)
   keepAwake: boolean; // Bildschirm anlassen
   fullKeyboard: boolean; // Bildschirm-Klaviatur A0–C8 statt C2–E6
+  exercise: Exercise; // Übungsart im Notenlesen
 }
 
 const KEY = 'learn-piano.settings.v1';
@@ -36,6 +38,7 @@ export const DEFAULTS: Settings = {
   feedbackSound: false,
   keepAwake: true,
   fullKeyboard: false,
+  exercise: 'read',
 };
 
 export function loadSettings(): Settings {
