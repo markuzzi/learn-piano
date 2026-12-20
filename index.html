@@ -73,6 +73,9 @@
         <span id="songStatus" class="song-status"></span>
         <button id="songStart" class="primary">Start</button>
         <button id="songRestart">Neu</button>
+        <button id="ownNew" title="Eigenes Lied eingeben">＋ Eigenes</button>
+        <button id="ownEdit" hidden>Bearbeiten</button>
+        <button id="ownDelete" hidden>Löschen</button>
       </div>
       <div class="song-stage">
         <canvas id="songCanvas"></canvas>
@@ -106,6 +109,22 @@
       </div>
       <p class="small">Alles wird nur auf diesem Gerät verarbeitet und gespeichert. Kein Audio verlässt das Tablet, nichts wird aufgezeichnet.</p>
       <div class="row end"><button id="setClose">Schließen</button></div>
+    </dialog>
+
+    <dialog id="ownDlg">
+      <h2>Eigenes Lied</h2>
+      <p class="small">Wird nur auf diesem Gerät gespeichert. Töne mit Oktave, getrennt durch Leerzeichen: <code>C4 D4 E4:2</code> –
+        <code>:2</code> = zwei Schläge (Standard 1), <code>P:1</code> = Pause, <code>|</code> = Taktstrich (wird ignoriert).
+        Gebundene Noten als eine lange Note schreiben. Deutsche Namen: H, B, Fis, Es …</p>
+      <div class="form">
+        <label>Titel <input id="ownTitle" type="text" /></label>
+        <label>Tempo <input id="ownBpm" type="number" min="20" max="240" /></label>
+        <label>Takt <select id="ownBeats"><option value="2">2/4</option><option value="3">3/4</option><option value="4">4/4</option><option value="6">6/8 (6 Schläge)</option></select></label>
+        <label class="wide">Rechte Hand <textarea id="ownRight" rows="4" spellcheck="false"></textarea></label>
+        <label class="wide">Linke Hand (optional) <textarea id="ownLeft" rows="4" spellcheck="false"></textarea></label>
+      </div>
+      <p id="ownMsg" class="msg err"></p>
+      <div class="row end"><button id="ownCancel">Abbrechen</button><button id="ownSave" class="primary">Speichern</button></div>
     </dialog>
 
     <dialog id="cal">

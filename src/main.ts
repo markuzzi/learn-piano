@@ -20,6 +20,7 @@ import { Keyboard } from './ui/keyboard';
 import { fontsReady, renderNote } from './ui/staff';
 import { CalibrationWizard } from './ui/calibration-wizard';
 import { SongView } from './ui/song-view';
+import { decodeDef, upsertOwn, validateDef } from './own-songs';
 import { applyTheme, effectiveTheme, onSystemThemeChange } from './ui/theme';
 import { fullscreenSupported, isFullscreen, onFullscreenChange, toggleFullscreen } from './ui/fullscreen';
 import type { ThemePref } from './settings';
@@ -49,8 +50,7 @@ function showTask() {
   $('verdict').textContent = '';
   $('verdict').className = 'verdict';
   $('details').innerHTML = '';
-  const say = settings.showNames ? 'Such die Taste' : 'Lies die Note, sag den Namen (laut oder im Kopf)';
-  $('hint').textContent = mic.running ? `${say} und spiel sie.` : `${say} und tipp sie unten an – oder starte das Mikrofon.`;
+  $('hint').textContent = '';
   tracker.reset(); // ein noch klingender Ton darf die neue Aufgabe nicht beantworten
 }
 
@@ -87,6 +87,9 @@ function answer(played: number | null, freq?: number) {
   keyboard.reveal(task.midi);
 
   if (v === 'correct') {
+    // Name nach dem Treffer einblenden (falls die Namenshilfe aus ist)
+    if (!settings.showNames) renderNote($('staff'), task.clef, task.midi, germanName(task.midi));
+    $('hint').textContent = '';
     phase = 'advancing';
     advanceTimer = window.setTimeout(newTask, 1300);
   } else if (v === 'unclear') {
@@ -364,4 +367,22 @@ document.querySelectorAll<HTMLButtonElement>('[data-view]').forEach((b) => {
   await fontsReady();
   setMode(settings.mode);
   setView(settings.view);
+  importFromLink();
 })();
+
+/** #lied=… im Link: Lied lokal speichern und öffnen. Der Teil nach # verlässt das Gerät nie. */
+function importFromLink() {
+  const m = /[#&]lied=([A-Za-z0-9_-]+)/.exec(location.hash);
+  if (!m) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  try {
+    const d = decodeDef(m[1]);
+    const err = validateDef({ ...d, id: 'neu' });
+    if (err) throw new Error(err);
+    const saved = upsertOwn(d);
+    setView('songs');
+    songView.selectId(`own:${saved.id}`);
+  } catch (e) {
+    alert(`Lied aus dem Link konnte nicht geladen werden: ${(e as Error).message}`);
+  }
+}

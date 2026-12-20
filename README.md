@@ -25,6 +25,7 @@ Bildschirmklaviatur antippen.
 
    Nur weiße Tasten. In der Fünf-Finger-Lage zeigt das Feedback auch den Finger (z. B. „RH 3“).
    **Namen anzeigen** (unter dem Notensystem) schreibt den Notennamen unter die Note – dann suchst du nur die Taste.
+   Ist die Namenshilfe aus, erscheint der Name nach dem richtigen Ton.
 2. **Mikrofon starten** tippen (der Browser fragt einmal nach der Berechtigung). **Stopp** gibt das Mikrofon frei;
    das passiert auch automatisch, wenn die App in den Hintergrund geht.
 3. Note lesen, laut sagen, Taste einzeln und ohne Pedal anschlagen.
@@ -51,7 +52,15 @@ je Lied und Hand wird gespeichert. Tempo per Regler, „Linke Hand“ spielt das
 | Hänschen klein, Ode an die Freude, Jingle Bells (Refrain) | Fünf-Finger-Lage C |
 | Alle meine Entchen, Morgen kommt der Weihnachtsmann | Oktave C–C |
 
-Weitere Lieder: in `src/songs.ts` als Text eintragen, z. B. `C4 D4 E4:2 | P:1 ...` (Name mit Oktave, `:Schläge`,
+**Zweihändige Lieder** (blau = rechte Hand, lila = linke Hand): wählbar *Beide Hände*, *Nur rechte* oder *Nur linke
+Hand*; die andere Hand läuft dann blass als Begleitung mit. Gleichzeitige Töne werden nacheinander gespielt.
+
+**Eigene Lieder** (z. B. aus dem Lehrbuch): „＋ Eigenes“ öffnet ein Formular für Titel, Tempo, Takt und die Töne beider
+Hände. Sie werden **nur auf diesem Gerät** gespeichert (localStorage), nicht im öffentlichen Code – geschützte
+Bearbeitungen aus Lehrbüchern gehören deshalb hierhin. Ein Link der Form `…/learn-piano/#lied=…` importiert ein Lied
+direkt; der Teil nach `#` wird vom Browser nie an einen Server gesendet.
+
+Weitere gemeinfreie Lieder: in `src/songs.ts` als Text eintragen, z. B. `C4 D4 E4:2 | P:1 ...` (Name mit Oktave, `:Schläge`,
 `P` = Pause, `|` = Taktstrich). Die Tests prüfen Tonumfang und Taktlängen.
 
 ### Kalibrierung (⚙︎ → Kalibrieren …)
@@ -82,6 +91,7 @@ Aufbau:
 | `src/audio/tracker.ts` | Anschlagserkennung, Stabilitätsprüfung, ein Ergebnis pro Anschlag |
 | `src/audio/mic.ts` | getUserMedia + AnalyserNode, Start/Stopp |
 | `src/songs.ts` | Lieder, Melodie-Parser, Wartemodus und Sterne |
+| `src/own-songs.ts` | Eigene Lieder: lokal speichern, prüfen, Import-Link |
 | `src/stats.ts` | Serie, Rekorde, Tageszähler |
 | `src/calibration.ts` | Schwelle aus Raumruhe, A4-Median, Widerspruchs- und C4-Prüfung |
 | `src/ui/*`, `src/main.ts` | Oberfläche: Notensystem, Klaviatur, Kalibrierassistent |

@@ -1,6 +1,7 @@
 // Liedmodus-Ansicht: fallende Balken über der Klaviatur (Canvas), Wartemodus.
 import { germanPitchName } from '../notes';
-import { SONGS, SongSession, notesForHand, type Hand, type Song } from '../songs';
+import { SONGS, SongSession, notesForHand, type HandChoice, type Song } from '../songs';
+import { defToSong, deleteOwn, loadOwn, upsertOwn, validateDef, type OwnSongDef } from '../own-songs';
 import type { Keyboard } from './keyboard';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -45,24 +46,105 @@ export class SongView {
       this.start();
     };
     window.addEventListener('resize', () => this.active && this.draw());
+    this.initOwnForm();
     this.select();
+  }
+
+  private initOwnForm() {
+    const dlg = $<HTMLDialogElement>('ownDlg');
+    const f = {
+      title: $<HTMLInputElement>('ownTitle'),
+      bpm: $<HTMLInputElement>('ownBpm'),
+      beats: $<HTMLSelectElement>('ownBeats'),
+      right: $<HTMLTextAreaElement>('ownRight'),
+      left: $<HTMLTextAreaElement>('ownLeft'),
+    };
+    let editId: string | undefined;
+    const open = (d?: OwnSongDef) => {
+      editId = d?.id;
+      f.title.value = d?.title ?? '';
+      f.bpm.value = String(d?.bpm ?? 80);
+      f.beats.value = String(d?.beatsPerBar ?? 4);
+      f.right.value = d?.right ?? '';
+      f.left.value = d?.left ?? '';
+      $('ownMsg').textContent = '';
+      dlg.showModal();
+    };
+    $('ownNew').onclick = () => open();
+    $('ownEdit').onclick = () => open(loadOwn().find((d) => `own:${d.id}` === this.song.id));
+    $('ownCancel').onclick = () => dlg.close();
+    $('ownSave').onclick = () => {
+      const d = {
+        id: editId,
+        title: f.title.value.trim(),
+        bpm: Number(f.bpm.value),
+        beatsPerBar: Number(f.beats.value),
+        right: f.right.value.trim(),
+        left: f.left.value.trim(),
+      };
+      const err = validateDef({ ...d, id: editId ?? 'neu' });
+      if (err) {
+        $('ownMsg').textContent = err;
+        return;
+      }
+      const saved = upsertOwn(d);
+      dlg.close();
+      this.selectId(`own:${saved.id}`);
+    };
+    $('ownDelete').onclick = () => {
+      if (!this.song.own || !confirm(`„${this.song.title}“ von diesem Gerät löschen?`)) return;
+      deleteOwn(this.song.id.slice(4));
+      this.selectId(SONGS[0].id);
+    };
+  }
+
+  private allSongs(): Song[] {
+    return [...SONGS, ...loadOwn().map(defToSong)];
   }
 
   private fillSongs() {
     const lv = { five: 'Fünf-Finger-Lage', octave: 'Oktave', wide: 'Klangraum 2' } as const;
-    this.songSel.innerHTML = SONGS.map((s) => {
-      const b = Math.max(this.best[`${s.id}/right`] ?? 0, this.best[`${s.id}/left`] ?? 0);
-      return `<option value="${s.id}">${s.title} (${lv[s.level]})${b ? ' ' + starText(b) : ''}</option>`;
-    }).join('');
+    const opt = (s: Song) => {
+      const b = Math.max(...['right', 'left', 'both'].map((h) => this.best[`${s.id}/${h}`] ?? 0));
+      const tag = s.own ? (s.twoHands ? 'beide Hände' : 'eine Hand') : lv[s.level];
+      return `<option value="${s.id}">${esc(s.title)} (${tag})${b ? ' ' + starText(b) : ''}</option>`;
+    };
+    const own = this.allSongs().filter((s) => s.own);
+    this.songSel.innerHTML =
+      `<optgroup label="Lieder">${SONGS.map(opt).join('')}</optgroup>` +
+      (own.length ? `<optgroup label="Eigene Lieder (nur auf diesem Gerät)">${own.map(opt).join('')}</optgroup>` : '');
     this.songSel.value = this.song.id;
+    if (this.songSel.value !== this.song.id) this.songSel.value = SONGS[0].id;
   }
 
-  private get hand(): Hand {
-    return this.handSel.value as Hand;
+  private get hand(): HandChoice {
+    return this.handSel.value as HandChoice;
+  }
+
+  private fillHands() {
+    const prev = this.handSel.value;
+    this.handSel.innerHTML = this.song.twoHands
+      ? '<option value="both">Beide Hände</option><option value="right">Nur rechte Hand</option><option value="left">Nur linke Hand</option>'
+      : '<option value="right">Rechte Hand</option><option value="left">Linke Hand (Bass)</option>';
+    // Auswahl nur übernehmen, wenn die Liedart gleich bleibt; zweihändig startet mit „Beide Hände“
+    const keep = this.lastTwoHands === this.song.twoHands && [...this.handSel.options].some((o) => o.value === prev);
+    this.handSel.value = keep ? prev : this.song.twoHands ? 'both' : 'right';
+    this.lastTwoHands = this.song.twoHands;
+  }
+  private lastTwoHands: boolean | null = null;
+
+  /** Lied per ID wählen (z. B. nach dem Import). */
+  selectId(id: string) {
+    this.fillSongs();
+    this.songSel.value = id;
+    this.select();
   }
 
   private select() {
-    this.song = SONGS.find((s) => s.id === this.songSel.value) ?? SONGS[0];
+    this.song = this.allSongs().find((s) => s.id === this.songSel.value) ?? SONGS[0];
+    $('ownDelete').hidden = !this.song.own;
+    $('ownEdit').hidden = !this.song.own;
+    this.fillHands();
     this.tempo.value = String(this.song.bpm);
     $('tempoVal').textContent = this.tempo.value;
     this.reset();
@@ -74,9 +156,12 @@ export class SongView {
     this.session = new SongSession(notesForHand(this.song, this.hand));
     this.overlay.hidden = false;
     const b = this.best[`${this.song.id}/${this.hand}`];
-    this.overlay.innerHTML = `<b>${this.song.title}</b><span>${this.hand === 'right' ? 'Rechte Hand' : 'Linke Hand'} · ${
-      this.session.notes.length
-    } Töne${b ? ` · Bestes: ${starText(b)}` : ''}</span><span class="small">Tippe „Start“. Jeder Balken wartet an der Klaviatur, bis du die Taste spielst.</span>`;
+    const handText = { right: 'Rechte Hand', left: 'Linke Hand', both: 'Beide Hände' }[this.hand];
+    this.overlay.innerHTML = `<b>${esc(this.song.title)}</b><span>${handText} · ${this.session.total} Töne · ${
+      this.song.beatsPerBar
+    }/4${b ? ` · Bestes: ${starText(b)}` : ''}</span><span class="small">Tippe „Start“ oder spiel den ersten Ton. Jeder Balken wartet an der Klaviatur, bis du die Taste spielst.${
+      this.song.twoHands ? ' Blau = rechte Hand, lila = linke Hand.' : ''
+    }</span>`;
     this.updateStatus();
     this.draw();
   }
@@ -118,21 +203,18 @@ export class SongView {
     this.raf = requestAnimationFrame(this.loop);
   };
 
-  private targetMidi: number | null = null;
+  private targets: number[] = [];
   private clearTarget() {
-    if (this.targetMidi !== null) this.kbd.unmark(this.targetMidi, 'target');
-    this.targetMidi = null;
+    for (const m of this.targets) this.kbd.unmark(m, 'target');
+    this.targets = [];
   }
   private updateTarget() {
-    const cur = this.session?.current;
-    // Taste zeigen, sobald der Balken die Klaviatur erreicht hat
-    const m = cur && this.session!.waiting ? cur.midi : null;
-    if (m === this.targetMidi) return;
+    // Tasten zeigen, sobald der Schritt die Klaviatur erreicht hat
+    const want = this.session?.waiting ? this.session.currentNotes.map((n) => n.midi) : [];
+    if (want.join() === this.targets.join()) return;
     this.clearTarget();
-    if (m !== null) {
-      this.kbd.mark(m, 'target');
-      this.targetMidi = m;
-    }
+    want.forEach((m) => this.kbd.mark(m, 'target'));
+    this.targets = want;
   }
 
   /** Gespielter Ton (Mikrofon oder Bildschirmtaste). */
@@ -179,7 +261,7 @@ export class SongView {
   private updateStatus() {
     const s = this.session;
     if (!s) return;
-    this.status.textContent = `Ton ${Math.min(s.index + 1, s.notes.length)}/${s.notes.length} · Fehler ${s.misses}`;
+    this.status.textContent = `Ton ${Math.min(s.progress + 1, s.total)}/${s.total} · Fehler ${s.misses}`;
   }
 
   draw() {
@@ -212,7 +294,6 @@ export class SongView {
     const ppb = H / BEATS_VISIBLE;
     const now = performance.now();
     s.notes.forEach((n, i) => {
-      if (i < s.index - 2) return;
       const bottom = H - (n.start - s.pos) * ppb;
       const top = bottom - n.dur * ppb + 3;
       if (top > H || bottom < 0) return;
@@ -221,10 +302,11 @@ export class SongView {
       const black = [1, 3, 6, 8, 10].includes(n.midi % 12);
       const x = r.left - box.left + 2;
       const w = r.width - 4;
-      const isCur = i === s.index;
-      const done = i < s.index;
-      let fill = done ? col('--ok') : col('--accent');
-      ctx.globalAlpha = done ? 0.5 : isCur ? 1 : 0.75;
+      const isCur = s.isCurrent(i);
+      const done = n.required ? s.isDone(i) : n.start <= s.pos;
+      const handCol = n.hand === 'left' ? col('--lh') : col('--accent');
+      const fill = done && n.required ? col('--ok') : handCol;
+      ctx.globalAlpha = !n.required ? 0.25 : done ? 0.5 : isCur ? 1 : 0.75;
       if (isCur && s.waiting) {
         ctx.shadowColor = fill;
         ctx.shadowBlur = 12 + 6 * Math.sin(now / 150);
@@ -250,6 +332,8 @@ export class SongView {
     ctx.globalAlpha = 1;
   }
 }
+
+const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   r = Math.max(0, Math.min(r, h / 2, w / 2));
